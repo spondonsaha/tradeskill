@@ -1,17 +1,15 @@
 const express = require('express'), { Pool } = require('pg'), bcrypt = require('bcryptjs'),
-  jwt = require('jsonwebtoken'), multer = require('multer'), path = require('path'), fs = require('fs');
+  jwt = require('jsonwebtoken'), multer = require('multer'), path = require('path'), fs = require('fs'),
+  cloudinary = require('cloudinary').v2;
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: process.env.DATABASE_URL && !process.env.DATABASE_URL.includes('localhost') ? { rejectUnauthorized: false } : false
 });
 const SECRET = process.env.JWT_SECRET || 'change-this-secret';
 const q = (s, p) => pool.query(s, p).then(r => r.rows);
-const uploadDir = process.env.VERCEL ? '/tmp/uploads' : path.join(__dirname, 'uploads');
-try { fs.mkdirSync(uploadDir, { recursive: true }); } catch {}
-const upload = multer({
-  storage: multer.diskStorage({ destination: uploadDir, filename: (r, f, cb) => cb(null, Date.now() + '-' + Math.floor(Math.random() * 1e6) + path.extname(f.originalname).toLowerCase()) }),
-  limits: { fileSize: 5e6 }, fileFilter: (r, f, cb) => cb(null, /^image\//.test(f.mimetype))
-});
+cloudinary.config({ cloud_name: process.env.CLOUDINARY_CLOUD_NAME, api_key: process.env.CLOUDINARY_API_KEY, api_secret: process.env.CLOUDINARY_API_SECRET });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5e6 }, fileFilter: (r, f, cb) => cb(null, /^image\//.test(f.mimetype)) });
+const upImg = file => new Promise((ok, bad) => { const st = cloudinary.uploader.upload_stream({ folder: 'tradeskill', resource_type: 'image' }, (e, r) => e ? bad(e) : ok(r.secure_url)); st.end(file.buffer); });
 const wrap = f => (req, res) => f(req, res).catch(e => { console.error(e); res.status(500).json({ error: 'Server error' }); });
 const auth = async (req, res, next) => {
   try {
@@ -25,7 +23,7 @@ const sign = u => jwt.sign({ id: u.id }, SECRET, { expiresIn: '7d' });
 const pub = u => ({ id: u.id, name: u.name, email: u.email, role: u.role });
 
 const app = express();
-app.use(express.json()); app.use('/uploads', express.static(uploadDir)); app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.json()); app.use(express.static(path.join(__dirname, 'public')));
 
 // ---- auth
 app.post('/api/register', wrap(async (req, res) => {
@@ -65,7 +63,7 @@ app.post('/api/posts', auth, upload.single('image'), wrap(async (req, res) => {
   const { offer, want, description, level } = req.body;
   if (!offer || !want) return res.status(400).json({ error: 'Tell us what you can teach and what you want to learn' });
   const [p] = await q('insert into posts(user_id,offer,want,description,level,image) values($1,$2,$3,$4,$5,$6) returning *',
-    [req.user.id, offer.trim(), want.trim(), (description || '').trim(), level || 'Beginner', req.file ? '/uploads/' + req.file.filename : null]);
+    [req.user.id, offer.trim(), want.trim(), (description || '').trim(), level || 'Beginner', req.file ? await upImg(req.file) : null]);
   res.json(p);
 }));
 app.delete('/api/posts/:id', auth, wrap(async (req, res) => {
@@ -177,7 +175,7 @@ app.put('/api/posts/:id', auth, upload.single('image'), wrap(async (req, res) =>
   const { offer, want, description, level } = req.body;
   if (!offer || !want) return res.status(400).json({ error: 'Tell us what you can teach and what you want to learn' });
   const r = await q('update posts set offer=$1,want=$2,description=$3,level=$4,image=coalesce($5,image) where id=$6 and user_id=$7 returning *',
-    [offer.trim(), want.trim(), (description || '').trim(), level || 'Beginner', req.file ? '/uploads/' + req.file.filename : null, req.params.id, req.user.id]);
+    [offer.trim(), want.trim(), (description || '').trim(), level || 'Beginner', req.file ? await upImg(req.file) : null, req.params.id, req.user.id]);
   if (!r.length) return res.status(404).json({ error: 'Post not found' });
   res.json(r[0]);
 }));
