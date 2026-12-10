@@ -196,10 +196,13 @@ app.post('/api/reports', auth, wrap(async (req, res) => {
     [req.user.id, post_id || null, user_id || null, String(reason).slice(0, 60), String(details || '').slice(0, 500)]);
   res.json({ ok: true });
 }));
-app.get('/api/admin/reports', auth, admin, wrap(async (req, res) => res.json(await q(
-  `select r.id,r.reason,r.details,r.status,r.created_at,rp.name reporter,r.post_id,p.offer,p.want,tu.name target_name,coalesce(r.user_id,p.user_id) target_user
+app.get('/api/admin/reports', auth, admin, wrap(async (req, res) => {
+  try {
+    res.json(await q(`select r.id,r.reason,r.details,r.status,r.created_at,rp.name reporter,r.post_id,p.offer,p.want,tu.name target_name,coalesce(r.user_id,p.user_id) target_user
    from reports r join users rp on rp.id=r.reporter left join posts p on p.id=r.post_id left join users tu on tu.id=coalesce(r.user_id,p.user_id)
-   order by (r.status='open') desc, r.id desc limit 100`))));
+   order by (r.status='open') desc, r.id desc limit 100`));
+  } catch { res.json([]); }
+}));
 app.patch('/api/admin/reports/:id', auth, admin, wrap(async (req, res) => {
   if (!['resolved', 'dismissed'].includes(req.body.status)) return res.status(400).json({ error: 'Invalid status' });
   await q('update reports set status=$1 where id=$2', [req.body.status, req.params.id]); res.json({ ok: true });

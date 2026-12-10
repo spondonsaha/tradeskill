@@ -150,7 +150,12 @@ async function saved() {
 
 async function adminView() {
   if (me.role !== 'admin') { location.hash = '#/dash'; return; }
-  const [s, us, ps, rs] = await Promise.all([api('/admin/stats'), api('/admin/users'), api('/posts?nolog=1'), api('/admin/reports')]);
+  const [s, us, ps, rs] = await Promise.all([
+    api('/admin/stats').catch(() => ({ users: 0, posts: 0, swaps: 0, messages: 0 })),
+    api('/admin/users').catch(() => []),
+    api('/posts?nolog=1').catch(() => []),
+    api('/admin/reports').catch(() => [])
+  ]);
   const t = (n, l) => `<div class="tile"><b>${n}</b><span>${l}</span></div>`;
   shell('admin', `<h1>Admin panel</h1><div class="tiles">${t(s.users, 'Members')}${t(s.posts, 'Skill posts')}${t(s.swaps, 'Accepted swaps')}${t(s.messages, 'Messages sent')}</div>
   <h2>Reports${rs.filter(r => r.status === 'open').length ? ` (${rs.filter(r => r.status === 'open').length} open)` : ''}</h2><div class="list">${rs.map(r => `<div class="item"><span class="pill ${r.status === 'open' ? '' : 'ok'}">${r.status}</span><div class="g"><b>${esc(r.reason)}: ${r.post_id ? esc(r.offer) + ' ⇄ ' + esc(r.want) : 'member ' + esc(r.target_name)}</b><em>Reported by ${esc(r.reporter)}${r.details ? ' · ' + esc(r.details) : ''}</em></div>${r.status === 'open' ? `${r.post_id ? `<button class="btn sm red" data-del="${r.post_id}">Remove post</button>` : ''}${r.target_user ? `<button class="btn sm red" data-ban="${r.target_user}" data-to="true">Suspend member</button>` : ''}<button class="btn sm mint" data-rep="${r.id}" data-rs="resolved">Resolve</button><button class="btn sm alt" data-rep="${r.id}" data-rs="dismissed">Dismiss</button>` : ''}</div>`).join('') || empty('No reports. Everything looks calm.')}</div><h2>Members</h2><div class="scroll"><table class="tbl"><tr><th>Name</th><th>Email</th><th>Posts</th><th>Joined</th><th>Status</th><th></th></tr>${us.map(u => `<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${u.posts}</td><td>${new Date(u.created_at).toLocaleDateString()}</td>
