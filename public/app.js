@@ -1,0 +1,215 @@
+const $ = s => document.querySelector(s), app = $('#app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let me = null, token = localStorage.getItem('t'), poll;
+
+async function api(p, o = {}) {
+  const h = {}; if (token) h.Authorization = 'Bearer ' + token;
+  let b = o.body; if (b && !(b instanceof FormData)) { h['Content-Type'] = 'application/json'; b = JSON.stringify(b); }
+  const r = await fetch('/api' + p, { method: o.method || 'GET', headers: h, body: b });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Something went wrong');
+  return d;
+}
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 2600); };
+const ava = n => `<span class="ava" style="--h:${[...n].reduce((a, c) => a + c.charCodeAt(0), 0) * 37 % 360}">${esc(n[0]).toUpperCase()}</span>`;
+const ago = d => new Date(d).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+function tabs(r) {
+  const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const I = { home: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', browse: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', msg: '<path d="M4 5h16v11H8l-4 4z"/>', me: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', plus: '<path d="M12 5v14M5 12h14"/>', login: '<path d="M10 17l5-5-5-5M15 12H3M15 4h5v16h-5"/>' };
+  const t = (h, ic, l, on, cls = '') => `<a class="${cls} ${on ? 'on' : ''}" href="#/${h}" aria-label="${l}">${svg(I[ic])}<span>${l}</span></a>`;
+  $('#tabs').innerHTML = me
+    ? t('', 'home', 'Home', r === '') + t('browse', 'browse', 'Browse', r === 'browse') + t('new', 'plus', 'Post', false, 'plus') + t('messages', 'msg', 'Chats', r === 'messages') + t('dash', 'me', 'Me', ['dash', 'saved', 'u', 'admin', 'edit'].includes(r))
+    : t('', 'home', 'Home', r === '') + t('browse', 'browse', 'Browse', r === 'browse') + t('login', 'login', 'Log in', r === 'login') + t('register', 'plus', 'Join', r === 'register');
+}
+
+function nav() {
+  const r = location.hash.split('/')[1] || '';
+  tabs(r);
+  const a = (h, t) => `<a class="l ${r === h ? 'on' : ''}" href="#/${h}">${t}</a>`;
+  $('#nav').innerHTML = `<div class="wrap"><a class="logo" href="#/"><i></i>Tradeskill</a>${a('browse', 'Browse skills')}
+  ${me ? a('dash', 'Dashboard') + a('saved', '♥ Saved') + a('messages', 'Messages') + (me.role === 'admin' ? a('admin', 'Admin') : '') + '<a class="btn sm hide-m" href="#/new">Post a skill</a><a class="l" href="#" id="out">Log out</a>'
+    : a('login', 'Log in') + '<a class="btn sm" href="#/register">Join free</a>'}</div>`;
+  const o = $('#out'); if (o) o.onclick = e => { e.preventDefault(); localStorage.removeItem('t'); token = me = null; location.hash = '#/'; route(); };
+}
+
+const hue = s => [...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) * 47 % 360;
+const SKILLS = ['Guitar', 'Python', 'Spanish', 'Photography', 'Piano', 'Design', 'Cooking', 'Math', 'Yoga', 'Drawing'];
+const chips = () => SKILLS.map(s => `<a href="#/browse/${s}">${s}</a>`).join('');
+const card = p => `<article class="card" style="--h:${hue(p.offer)};--h2:${hue(p.want)}"><div class="media">${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.offer)} lesson" loading="lazy">` : `<div class="ph"><span>${esc(p.offer[0])}</span></div>`}<em class="lv">${esc(p.level)}</em>${p.rating ? `<em class="rt">★ ${p.rating}</em>` : ''}${p.user_id !== me?.id ? `<button class="hrt ${p.saved ? 'on' : ''}" data-save="${p.id}" aria-label="Save to wishlist">${p.saved ? '♥' : '♡'}</button>` : ''}</div>
+<div class="swap"><div class="t"><small>Teaches</small><b>${esc(p.offer)}</b></div><i aria-hidden="true">⇄</i><div class="w"><small>Wants</small><b>${esc(p.want)}</b></div></div>
+<div class="cb"><p>${esc(p.description) || 'Open to a friendly, relaxed swap.'}</p><footer>${ava(p.name)}<a href="#/u/${p.user_id}">${esc(p.name)}</a>${p.user_id === me?.id ? `<a class="btn sm alt" href="#/edit/${p.id}">Edit</a>` : `<button class="flag" data-rp="${p.id}" title="Report this post" aria-label="Report this post">⚑</button><button class="btn sm" data-swap="${p.id}">Propose swap</button>`}</footer></div></article>`;
+
+const empty = (t, l, h) => `<div class="empty"><p>${t}</p>${l ? `<p style="margin-top:14px"><a class="btn sm" href="${h}">${l}</a></p>` : ''}</div>`;
+
+async function home() {
+  const ps = await api('/posts').catch(() => []);
+  app.innerHTML = `<div class="wrap"><section class="hero"><div><h1>Trade your talent for someone else’s.</h1>
+  <p>Teach guitar, learn programming. Tradeskill matches people who want to learn each other’s skills. No money involved.</p>
+  <div class="row"><a class="btn big" href="#/${me ? 'new' : 'register'}">${me ? 'Post a skill' : 'Start swapping free'}</a><a class="btn ghost big" href="#/browse">Browse skills</a></div></div>
+  <div class="stage" aria-hidden="true"><div class="c a"><small>Maya teaches</small><b>Guitar</b><span class="tag">wants Python</span></div><div class="sw">⇄</div><div class="c b"><small>Arif teaches</small><b>Python</b><span class="tag">wants Guitar</span></div>
+  <div class="chip2 c1">★ 4.9 · swap completed</div><div class="chip2 c2">Spanish ⇄ Photography</div></div></section>
+  <div class="chips pop">${chips()}</div>
+  <section class="sec"><h2>Three steps to your first swap</h2><div class="steps"><div><i>1</i><b>Post your skill</b>Say what you can teach and what you want to learn. Add a photo.</div><div><i>2</i><b>Propose a swap</b>Find someone whose skill matches your goal and send a request.</div><div><i>3</i><b>Trade lessons</b>Chat, set a schedule, teach each other, then leave a review.</div></div></section>
+  <section class="sec"><h2>Fresh from the community</h2>${ps.length ? `<div class="grid">${ps.slice(0, 6).map(card).join('')}</div>` : empty('No skills posted yet. Be the first.', 'Post a skill', '#/new')}</section>
+  <section class="cta"><h2>Everyone knows something someone else wants to learn.</h2><a class="btn big" href="#/${me ? 'new' : 'register'}">${me ? 'Post a skill' : 'Create your free account'}</a></section></div>
+  <footer class="foot"><div class="wrap"><a class="logo" href="#/"><i></i>Tradeskill</a><span>Teach one thing. Learn another.</span></div></footer>`;
+}
+
+async function browse(pre = '') {
+  app.innerHTML = `<div class="wrap sec"><h2>Browse skills</h2><form class="search" id="sf" role="search"><input id="q" type="search" value="${esc(decodeURIComponent(pre))}" placeholder="Search guitar, Python, cooking…" aria-label="Search skills"><button class="btn">Search</button></form><div class="chips">${chips()}</div><div id="res"></div></div>`;
+  const load = async () => { const ps = await api('/posts?q=' + encodeURIComponent($('#q').value)); $('#res').innerHTML = ps.length ? `<div class="grid">${ps.map(card).join('')}</div>` : empty('Nothing matches that search. Try another skill.'); };
+  $('#sf').onsubmit = e => { e.preventDefault(); load(); }; load();
+}
+
+function authView(reg) {
+  app.innerHTML = `<div class="auth"><aside><h2>${reg ? 'Your next teacher wants to learn from you.' : 'Pick up where your last swap left off.'}</h2></aside><div class="panel"><h1>${reg ? 'Join Tradeskill' : 'Welcome back'}</h1><form id="af">
+  ${reg ? '<label>Your name<input name="name" required autocomplete="name"></label>' : ''}<label>Email<input name="email" type="email" required autocomplete="email"></label>
+  <label>Password<input name="password" type="password" required minlength="6" autocomplete="${reg ? 'new' : 'current'}-password"></label>
+  <p class="err" id="er"></p><button class="btn">${reg ? 'Create account' : 'Log in'}</button></form>
+  <p style="margin-top:16px;color:var(--mut)">${reg ? 'Already a member? <a href="#/login"><u>Log in</u></a>' : 'New here? <a href="#/register"><u>Create an account</u></a>'}</p></div></div>`;
+  $('#af').onsubmit = async e => {
+    e.preventDefault();
+    try {
+      const d = await api(reg ? '/register' : '/login', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) });
+      token = d.token; me = d.user; localStorage.setItem('t', token); location.hash = '#/dash'; route();
+    } catch (x) { $('#er').textContent = x.message; }
+  };
+}
+
+function newPost(p = null) {
+  app.innerHTML = `<div class="wrap"><div class="narrow panel" style="max-width:620px"><h1>${p ? 'Edit your post' : 'Post a skill'}</h1><form id="pf">
+  <div class="two"><label>I can teach<input name="offer" placeholder="Guitar" required value="${esc(p?.offer)}"></label><label>I want to learn<input name="want" placeholder="Programming" required value="${esc(p?.want)}"></label></div>
+  <label>Your level<select name="level">${['Beginner', 'Intermediate', 'Advanced'].map(l => `<option ${p?.level === l ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+  <label>What will you cover?<textarea name="description" rows="4" placeholder="Chords, strumming and one full song in 6 weeks.">${esc(p?.description)}</textarea></label>
+  <label>Photo<input type="file" name="image" accept="image/*" id="im"></label><img id="pv" alt="Preview"${p?.image ? ` src="${esc(p.image)}" style="display:block"` : ''}>
+  <p class="err" id="er"></p><button class="btn">${p ? 'Save changes' : 'Publish post'}</button></form></div></div>`;
+  $('#im').onchange = e => { const f = e.target.files[0]; if (f) { $('#pv').src = URL.createObjectURL(f); $('#pv').style.display = 'block'; } };
+  $('#pf').onsubmit = async e => {
+    e.preventDefault();
+    try { await api(p ? '/posts/' + p.id : '/posts', { method: p ? 'PUT' : 'POST', body: new FormData(e.target) }); toast(p ? 'Changes saved' : 'Published'); location.hash = '#/dash'; }
+    catch (x) { $('#er').textContent = x.message; }
+  };
+}
+
+function shell(active, html) {
+  const l = (h, t) => `<a class="${active === h ? 'on' : ''}" href="#/${h}">${t}</a>`;
+  app.innerHTML = `<div class="shell"><aside class="side"><div class="me">${ava(me.name)}<div><b>${esc(me.name)}</b><small>${me.role === 'admin' ? 'Administrator' : 'Member'}</small></div></div>
+  ${l('dash', 'Overview')}${l('messages', 'Messages')}${l('saved', 'Saved skills')}${l('new', 'Post a skill')}${l('browse', 'Browse skills')}<a href="#/u/${me.id}">My profile</a>${me.role === 'admin' ? l('admin', 'Admin panel') : ''}</aside><section class="main"><nav class="qlinks" aria-label="Sections">${[['dash', 'Overview'], ['messages', 'Messages'], ['saved', 'Saved'], ['new', 'Post a skill'], ['u/' + me.id, 'My profile']].concat(me.role === 'admin' ? [['admin', 'Admin']] : []).map(x => `<a class="${active === x[0] ? 'on' : ''}" href="#/${x[0]}">${x[1]}</a>`).join('')}</nav>${html}</section></div>`;
+}
+
+async function dash() {
+  const [s, sw, ps, mt, ins, bl] = await Promise.all([api('/dashboard'), api('/swaps'), api('/my/posts'), api('/matches'), api('/insights'), api('/blocks')]);
+  const t = (n, l) => `<div class="tile"><b>${n}</b><span>${l}</span></div>`;
+  const row = x => {
+    const mine = x.to_user === me.id, other = mine ? x.from_name : x.to_name, oid = mine ? x.from_user : x.to_user;
+    return `<div class="item">${ava(other)}<div class="g"><b>${esc(other)}</b><em>${mine ? 'wants to learn' : 'you asked about'} ${esc(x.offer)} · teaches ${esc(x.want)}</em></div>
+    <span class="pill ${x.status}">${x.status}</span>${mine && x.status === 'pending' ? `<button class="btn sm mint" data-st="accepted" data-id="${x.id}">Accept</button><button class="btn sm alt" data-st="declined" data-id="${x.id}">Decline</button>` : ''}
+    ${x.status === 'accepted' ? `<button class="btn sm mint" data-done="${x.id}">Mark complete</button>` : ''}${x.status === 'completed' && !x.reviewed ? `<button class="btn sm" data-rev="${x.id}">Leave review</button>` : ''}<a class="btn sm alt" href="#/messages/${oid}">Message</a></div>`;
+  };
+  shell('dash', `<h1>Hi ${esc(me.name.split(' ')[0])}, here’s your week</h1><div class="tiles">${t(s.pending, 'Requests waiting')}${t(s.active, 'Active swaps')}${t(s.unread, 'Unread messages')}${t(s.posts, 'Skills posted')}</div>
+  ${mt.length ? `<h2>Matches for you</h2><p class="mut" style="margin:-6px 0 14px">These members teach what you want to learn and want what you teach.</p><div class="grid">${mt.map(card).join('')}</div>` : ''}<h2>Swap requests</h2><div class="list">${sw.map(row).join('') || empty('No swap requests yet. Browse skills and propose your first swap.', 'Browse skills', '#/browse')}</div>
+  ${ins.length ? `<h2>Post insights</h2><div class="list">${ins.map(i => `<div class="item"><div class="g"><b>${esc(i.offer)} ⇄ ${esc(i.want)}</b><em>${i.reach ? Math.round(i.requests / i.reach * 100) : 0}% of people reached asked to swap</em></div><div class="ins"><span><b>${i.reach}</b>People reached</span><span><b>${i.views}</b>Views</span><span><b>${i.saves}</b>Saves</span><span><b>${i.requests}</b>Requests</span></div></div>`).join('')}</div>` : ''}<h2>Your posts</h2>${ps.length ? `<div class="grid" id="mine">${ps.map(card).join('')}</div>` : empty('You haven’t posted a skill yet.', 'Post a skill', '#/new')}${bl.length ? `<h2>Blocked members</h2><div class="list">${bl.map(x => `<div class="item">${ava(x.name)}<div class="g"><b>${esc(x.name)}</b></div><button class="btn sm alt" data-block="${x.id}">Unblock</button></div>`).join('')}</div>` : ''}`);
+  document.querySelectorAll('#mine .card footer').forEach((f, i) => { f.insertAdjacentHTML('beforeend', `<button class="btn sm red" data-del="${ps[i].id}">Delete</button>`); });
+}
+
+async function messages(id) {
+  const cs = await api('/conversations'), picked = !!id; id = id || cs[0]?.id;
+  shell('messages', `<h1>Messages</h1><div class="chat${picked ? ' picked' : ''}"><div class="convs">${cs.map(c => `<a class="${c.id == id ? 'on' : ''}" href="#/messages/${c.id}">${ava(c.name)}<span><b>${esc(c.name)}</b><small>${esc(c.body)}</small></span>${c.unread ? '<i class="dot"></i>' : ''}</a>`).join('') || '<p class="empty" style="border:0">No conversations yet. Propose a swap to start one.</p>'}</div>
+  <div class="thread">${id ? `<div class="th"><a class="back" href="#/messages" aria-label="Back to chats">‹</a><h3 id="who"></h3></div><div id="msgs" aria-live="polite"></div><form id="mf"><input name="body" placeholder="Write a message" autocomplete="off" required aria-label="Message"><button class="btn">Send</button></form>` : '<p class="empty" style="margin:20px">Pick a conversation to start chatting.</p>'}</div></div>`);
+  if (!id) return;
+  const load = async () => {
+    const d = await api('/messages/' + id), box = $('#msgs'); if (!box) return;
+    const end = box.scrollTop + box.clientHeight >= box.scrollHeight - 40;
+    $('#who').textContent = d.with.name;
+    box.innerHTML = d.messages.map((m, i, all) => `<div class="m ${m.sender === me.id ? 'me' : ''}" title="${ago(m.created_at)}">${esc(m.body)}${i === all.map(x => x.sender).lastIndexOf(me.id) && m.sender === me.id ? `<small>${m.read ? '✓✓ Seen' : '✓ Sent'}</small>` : ''}</div>`).join('') || '<p style="color:var(--mut)">Say hello and agree on what you’ll teach each other.</p>';
+    if (end) box.scrollTop = box.scrollHeight;
+  };
+  await load(); $('#msgs').scrollTop = 1e6;
+  $('#mf').onsubmit = async e => { e.preventDefault(); const i = e.target.body; try { await api('/messages', { method: 'POST', body: { to: id, body: i.value } }); i.value = ''; await load(); $('#msgs').scrollTop = 1e6; } catch (x) { toast(x.message); } };
+  poll = setInterval(() => load().catch(() => {}), 4000);
+}
+
+function reportDlg(t) {
+  if (!me) { location.hash = '#/login'; return; }
+  const d = document.createElement('dialog');
+  d.innerHTML = `<form method="dialog"><h3>Report this ${t.post_id ? 'post' : 'member'}</h3><label>Reason<select>${['Spam or scam', 'Inappropriate content', 'Harassment', 'Fake or misleading', 'Other'].map(r => `<option>${r}</option>`).join('')}</select></label>
+  <label>Details (optional)<textarea rows="3" maxlength="500"></textarea></label><div class="two"><button class="btn red" value="ok">Send report</button><button class="btn alt" value="x">Cancel</button></div></form>`;
+  document.body.append(d); d.showModal();
+  d.onclose = async () => {
+    if (d.returnValue === 'ok') try { await api('/reports', { method: 'POST', body: { ...t, reason: d.querySelector('select').value, details: d.querySelector('textarea').value } }); toast('Thanks, our team will review this'); } catch (x) { toast(x.message); }
+    d.remove();
+  };
+}
+
+async function saved() {
+  const ps = await api('/saves');
+  shell('saved', `<h1>Saved skills</h1>${ps.length ? `<div class="grid">${ps.map(card).join('')}</div>` : empty('Tap the heart on any skill to keep it here for later.', 'Browse skills', '#/browse')}`);
+}
+
+async function adminView() {
+  if (me.role !== 'admin') { location.hash = '#/dash'; return; }
+  const [s, us, ps, rs] = await Promise.all([api('/admin/stats'), api('/admin/users'), api('/posts?nolog=1'), api('/admin/reports')]);
+  const t = (n, l) => `<div class="tile"><b>${n}</b><span>${l}</span></div>`;
+  shell('admin', `<h1>Admin panel</h1><div class="tiles">${t(s.users, 'Members')}${t(s.posts, 'Skill posts')}${t(s.swaps, 'Accepted swaps')}${t(s.messages, 'Messages sent')}</div>
+  <h2>Reports${rs.filter(r => r.status === 'open').length ? ` (${rs.filter(r => r.status === 'open').length} open)` : ''}</h2><div class="list">${rs.map(r => `<div class="item"><span class="pill ${r.status === 'open' ? '' : 'ok'}">${r.status}</span><div class="g"><b>${esc(r.reason)}: ${r.post_id ? esc(r.offer) + ' ⇄ ' + esc(r.want) : 'member ' + esc(r.target_name)}</b><em>Reported by ${esc(r.reporter)}${r.details ? ' · ' + esc(r.details) : ''}</em></div>${r.status === 'open' ? `${r.post_id ? `<button class="btn sm red" data-del="${r.post_id}">Remove post</button>` : ''}${r.target_user ? `<button class="btn sm red" data-ban="${r.target_user}" data-to="true">Suspend member</button>` : ''}<button class="btn sm mint" data-rep="${r.id}" data-rs="resolved">Resolve</button><button class="btn sm alt" data-rep="${r.id}" data-rs="dismissed">Dismiss</button>` : ''}</div>`).join('') || empty('No reports. Everything looks calm.')}</div><h2>Members</h2><div class="scroll"><table class="tbl"><tr><th>Name</th><th>Email</th><th>Posts</th><th>Joined</th><th>Status</th><th></th></tr>${us.map(u => `<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${u.posts}</td><td>${new Date(u.created_at).toLocaleDateString()}</td>
+  <td><span class="pill ${u.banned ? 'bad' : 'ok'}">${u.role === 'admin' ? 'admin' : u.banned ? 'suspended' : 'active'}</span></td>
+  <td>${u.role === 'admin' ? '' : `<button class="btn sm ${u.banned ? 'mint' : 'red'}" data-ban="${u.id}" data-to="${!u.banned}">${u.banned ? 'Restore' : 'Suspend'}</button>`}</td></tr>`).join('')}</table></div>
+  <h2>Skill posts</h2><div class="scroll"><table class="tbl"><tr><th>Teaches</th><th>Wants</th><th>By</th><th></th></tr>${ps.map(p => `<tr><td>${esc(p.offer)}</td><td>${esc(p.want)}</td><td>${esc(p.name)}</td><td><button class="btn sm red" data-del="${p.id}">Remove</button></td></tr>`).join('')}</table></div>`);
+}
+
+async function profile(id) {
+  const d = await api('/users/' + id), u = d.user, own = me && me.id == u.id;
+  const fld = (k, l, ph) => `<label>${l}<input name="${k}" value="${esc(u[k])}" placeholder="${ph}" maxlength="120"></label>`;
+  const meta = [['Location', u.location], ['Speaks', u.languages], ['Available', u.availability]].filter(x => x[1]).map(x => `<span class="tagk"><small>${x[0]}</small>${esc(x[1])}</span>`).join('') + (u.website ? `<a class="tagk" href="${esc(u.website)}" target="_blank" rel="noopener noreferrer nofollow"><small>Website</small>Visit ↗</a>` : '');
+  app.innerHTML = `<div class="wrap sec"><div class="panel prof">${ava(u.name)}<div class="g"><h1>${esc(u.name)}</h1>${u.headline ? `<p class="hl">${esc(u.headline)}</p>` : ''}
+  <p class="mut">${u.rating ? '★ ' + u.rating + ' from ' + u.reviews + ' review' + (u.reviews == 1 ? '' : 's') : 'No reviews yet'} · ${u.done} swap${u.done == 1 ? '' : 's'} completed · joined ${new Date(u.created_at).toLocaleDateString()}</p>
+  ${meta ? `<div class="metas">${meta}</div>` : ''}
+  ${own ? `<form id="bf">${fld('headline', 'Headline', 'Guitarist and self-taught developer')}<div class="two">${fld('location', 'Location', 'Dhaka, Bangladesh')}${fld('languages', 'Languages', 'Bangla, English')}</div><div class="two">${fld('availability', 'Availability', 'Evenings and weekends')}${fld('website', 'Website', 'https://')}</div>
+  <label>About you<textarea name="bio" rows="3" maxlength="500" placeholder="Tell people how you like to teach.">${esc(u.bio)}</textarea></label><button class="btn sm">Save profile</button></form>`
+    : `<p style="margin-top:10px">${esc(u.bio) || 'This member hasn’t written a bio yet.'}</p>${me ? `<div class="row" style="margin-top:16px"><a class="btn sm" href="#/messages/${u.id}">Message</a><button class="btn sm alt" data-block="${u.id}">${d.blocked ? 'Unblock' : 'Block'}</button><button class="btn sm alt" data-ru="${u.id}">Report</button></div>` : ''}`}</div></div>
+  <h2>Skills offered</h2>${d.posts.length ? `<div class="grid">${d.posts.map(card).join('')}</div>` : empty('No posts yet.')}
+  <h2>Reviews</h2><div class="list">${d.reviews.map(r => `<div class="item"><span class="pill ok">${'★'.repeat(r.rating)}</span><div class="g"><b>${esc(r.name)}</b><em>${esc(r.comment) || 'No comment'}</em></div></div>`).join('') || empty('Reviews appear here after a completed swap.')}</div></div>`;
+  if (own) $('#bf').onsubmit = async e => { e.preventDefault(); try { await api('/me', { method: 'PUT', body: Object.fromEntries(new FormData(e.target)) }); toast('Profile saved'); route(); } catch (x) { toast(x.message); } };
+}
+
+function review(id) {
+  const d = document.createElement('dialog');
+  d.innerHTML = `<form method="dialog"><h3>How was your swap?</h3><label>Rating<select><option value="5">★★★★★ Excellent</option><option value="4">★★★★ Good</option><option value="3">★★★ Okay</option><option value="2">★★ Poor</option><option value="1">★ Bad</option></select></label>
+  <label>Comment<textarea rows="3" maxlength="500" placeholder="What did you learn?"></textarea></label><div class="two"><button class="btn" value="ok">Submit review</button><button class="btn alt" value="x">Cancel</button></div></form>`;
+  document.body.append(d); d.showModal();
+  d.onclose = async () => {
+    if (d.returnValue === 'ok') try { await api('/reviews', { method: 'POST', body: { swap_id: +id, rating: d.querySelector('select').value, comment: d.querySelector('textarea').value } }); toast('Review posted'); route(); } catch (x) { toast(x.message); }
+    d.remove();
+  };
+}
+
+app.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  try {
+    if (b.dataset.swap) { if (!me) { location.hash = '#/login'; return; } const d = await api('/swaps', { method: 'POST', body: { post_id: +b.dataset.swap } }); toast('Swap request sent'); location.hash = '#/messages/' + d.to; }
+    if (b.dataset.st) { await api('/swaps/' + b.dataset.id, { method: 'PATCH', body: { status: b.dataset.st } }); toast('Request ' + b.dataset.st); route(); }
+    if (b.dataset.save) { if (!me) { location.hash = '#/login'; return; } const d = await api('/saves/' + b.dataset.save, { method: 'POST' }); b.classList.toggle('on', d.saved); b.textContent = d.saved ? '♥' : '♡'; toast(d.saved ? 'Saved to your wishlist' : 'Removed from wishlist'); }
+    if (b.dataset.block) { const d = await api('/blocks/' + b.dataset.block, { method: 'POST' }); toast(d.blocked ? 'Member blocked. You will no longer see each other’s posts.' : 'Member unblocked'); route(); }
+    if (b.dataset.rp || b.dataset.ru) reportDlg(b.dataset.rp ? { post_id: +b.dataset.rp } : { user_id: +b.dataset.ru });
+    if (b.dataset.rep) { await api('/admin/reports/' + b.dataset.rep, { method: 'PATCH', body: { status: b.dataset.rs } }); toast('Report ' + b.dataset.rs); route(); }
+    if (b.dataset.done) { await api('/swaps/' + b.dataset.done + '/complete', { method: 'POST' }); toast('Swap marked complete'); route(); }
+    if (b.dataset.rev) review(b.dataset.rev);
+    if (b.dataset.del && confirm('Delete this post?')) { await api('/posts/' + b.dataset.del, { method: 'DELETE' }); toast('Deleted'); route(); }
+    if (b.dataset.ban) { await api('/admin/users/' + b.dataset.ban, { method: 'PATCH', body: { banned: b.dataset.to === 'true' } }); toast('Member updated'); route(); }
+  } catch (x) { toast(x.message); }
+});
+
+const guarded = new Set(['edit', 'saved', 'dash', 'new', 'messages', 'admin']);
+async function route() {
+  clearInterval(poll);
+  if (token && !me) me = await api('/me').catch(() => { localStorage.removeItem('t'); token = null; return null; });
+  const [, r = '', a] = location.hash.slice(1).split('/');
+  nav();
+  if (me) api('/dashboard').then(s => { if (s.unread) document.querySelectorAll('#nav a[href="#/messages"],#tabs a[href="#/messages"]').forEach(m => m.insertAdjacentHTML('beforeend', `<b class="bdg">${s.unread}</b>`)); }).catch(() => {});
+  if (guarded.has(r) && !me) { location.hash = '#/login'; return; }
+  const v = { '': home, browse: () => browse(a), login: () => authView(0), register: () => authView(1), dash, new: newPost, messages: () => messages(a), admin: adminView, edit: async () => { const p = (await api('/my/posts')).find(x => x.id == a); if (!p) throw new Error('Post not found'); newPost(p); }, saved, u: () => profile(a) }[r] || home;
+  try { await v(); } catch (x) { app.innerHTML = empty(esc(x.message)); }
+  scrollTo(0, 0);
+}
+addEventListener('hashchange', route); route();
