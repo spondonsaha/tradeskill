@@ -58,7 +58,7 @@ async function home() {
 
 async function browse(pre = '') {
   app.innerHTML = `<div class="wrap sec"><h2>Browse skills</h2><form class="search" id="sf" role="search"><input id="q" type="search" value="${esc(decodeURIComponent(pre))}" placeholder="Search guitar, Python, cooking…" aria-label="Search skills"><button class="btn">Search</button></form><div class="chips">${chips()}</div><div id="res"></div></div>`;
-  const load = async () => { const ps = await api('/posts?q=' + encodeURIComponent($('#q').value)); $('#res').innerHTML = ps.length ? `<div class="grid">${ps.map(card).join('')}</div>` : empty('Nothing matches that search. Try another skill.'); };
+  const load = async () => { const ps = await api('/posts?q=' + encodeURIComponent($('#q').value)); $('#res').innerHTML = ps.length ? `<div class="grid">${ps.map(card).join('')}</div>` : empty('Nothing matches that search. Try another skill.'); reveal(); };
   $('#sf').onsubmit = e => { e.preventDefault(); load(); }; load();
 }
 
@@ -120,9 +120,10 @@ async function messages(id) {
   if (!id) return;
   const load = async () => {
     const d = await api('/messages/' + id), box = $('#msgs'); if (!box) return;
-    const end = box.scrollTop + box.clientHeight >= box.scrollHeight - 40;
+    const end = box.scrollTop + box.clientHeight >= box.scrollHeight - 40, prev = +box.dataset.n || 0;
     $('#who').textContent = d.with.name;
     box.innerHTML = d.messages.map((m, i, all) => `<div class="m ${m.sender === me.id ? 'me' : ''}" title="${ago(m.created_at)}">${esc(m.body)}${i === all.map(x => x.sender).lastIndexOf(me.id) && m.sender === me.id ? `<small>${m.read ? '✓✓ Seen' : '✓ Sent'}</small>` : ''}</div>`).join('') || '<p style="color:var(--mut)">Say hello and agree on what you’ll teach each other.</p>';
+    box.querySelectorAll('.m').forEach((m, i) => { if (prev && i >= prev) m.classList.add('new'); }); box.dataset.n = d.messages.length;
     if (end) box.scrollTop = box.scrollHeight;
   };
   await load(); $('#msgs').scrollTop = 1e6;
@@ -200,6 +201,24 @@ app.addEventListener('click', async e => {
   } catch (x) { toast(x.message); }
 });
 
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const io = 'IntersectionObserver' in window && !reduced ? new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return; const el = e.target; io.unobserve(el);
+  if (el.dataset.n) return count(el);
+  el.classList.add('vis'); setTimeout(() => el.classList.remove('rv', 'vis'), 1300);
+}), { threshold: .1 }) : null;
+function count(el) {
+  const n = +el.dataset.n, t0 = performance.now();
+  (function f(t) { const k = Math.min(1, (t - t0) / 1000); el.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0);
+}
+function reveal() {
+  if (!io) return;
+  document.querySelectorAll('#app .card,#app .item,#app .steps>div,#app .tile,#app .sec h2,#app .cta,#app .tbl').forEach((el, i) => {
+    if (el.classList.contains('rv')) return; el.classList.add('rv'); el.style.setProperty('--d', (i % 6) * 80 + 'ms'); io.observe(el);
+  });
+  document.querySelectorAll('#app .tile b,#app .ins b').forEach(el => { const n = parseInt(el.textContent); if (isNaN(n) || el.dataset.n) return; el.dataset.n = n; el.textContent = '0'; io.observe(el); });
+}
+
 const guarded = new Set(['edit', 'saved', 'dash', 'new', 'messages', 'admin']);
 async function route() {
   clearInterval(poll);
@@ -209,7 +228,9 @@ async function route() {
   if (me) api('/dashboard').then(s => { if (s.unread) document.querySelectorAll('#nav a[href="#/messages"],#tabs a[href="#/messages"]').forEach(m => m.insertAdjacentHTML('beforeend', `<b class="bdg">${s.unread}</b>`)); }).catch(() => {});
   if (guarded.has(r) && !me) { location.hash = '#/login'; return; }
   const v = { '': home, browse: () => browse(a), login: () => authView(0), register: () => authView(1), dash, new: newPost, messages: () => messages(a), admin: adminView, edit: async () => { const p = (await api('/my/posts')).find(x => x.id == a); if (!p) throw new Error('Post not found'); newPost(p); }, saved, u: () => profile(a) }[r] || home;
+  const sk = setTimeout(() => { app.innerHTML = '<div class="wrap sec"><div class="grid">' + '<div class="skel"></div>'.repeat(3) + '</div></div>'; }, 300);
   try { await v(); } catch (x) { app.innerHTML = empty(esc(x.message)); }
+  clearTimeout(sk); reveal();
   scrollTo(0, 0);
 }
 addEventListener('hashchange', route); route();
