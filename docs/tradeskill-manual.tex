@@ -1,0 +1,416 @@
+% Tradeskill --- Technical Manual (LaTeX source)
+% Compile with: pdflatex tradeskill-manual.tex  (run twice for references)
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=1.7cm]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,calc,backgrounds}
+\usepackage{hyperref}
+
+\definecolor{ink}{HTML}{1B1B1F}
+\definecolor{teal}{HTML}{127C78}
+\definecolor{amber}{HTML}{F2A33A}
+\definecolor{muted}{HTML}{6E6A61}
+\definecolor{paper}{HTML}{FAF7F2}
+\definecolor{line}{HTML}{E8E1D6}
+
+\hypersetup{colorlinks=true,linkcolor=teal,urlcolor=teal,citecolor=teal,
+  pdftitle={Tradeskill Technical Manual},pdfauthor={Tradeskill Team}}
+\urlstyle{same}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\setlist[itemize]{leftmargin=1.2em,itemsep=1pt,topsep=2pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.5em,itemsep=1pt,topsep=2pt,parsep=0pt}
+\renewcommand{\arraystretch}{1.08}
+\emergencystretch=1em
+
+\titleformat{\section}{\normalfont\large\bfseries\color{teal}}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{9pt}{4pt}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries\color{ink}}{\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{muted}Tradeskill --- Technical Manual}
+\fancyhead[R]{\footnotesize\color{muted}v1.0}
+\fancyfoot[C]{\footnotesize\color{muted}Page \thepage\ of \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\footrulewidth}{0.0pt}
+
+\tikzset{
+  ent/.style={draw=ink!45,rounded corners=3pt,align=left,inner sep=3pt,font=\scriptsize,fill=white},
+  box/.style={draw=ink!40,rounded corners=4pt,align=center,inner sep=5pt,font=\scriptsize,fill=white},
+  svc/.style={box,fill=teal!8,draw=teal!55},
+  data/.style={box,fill=amber!12,draw=amber!70},
+  ext/.style={box,fill=ink!5,draw=ink!35},
+  rel/.style={-{Latex[length=1.7mm]},draw=ink!55,thin},
+  flow/.style={-{Latex[length=1.8mm]},draw=teal!75,thick}
+}
+\newcommand{\umlactor}[3]{%
+  \begin{scope}[shift={(#1,#2)}]
+    \draw[thick,ink] (0,0.55) circle (0.12);
+    \draw[thick,ink] (0,0.43) -- (0,0.02);
+    \draw[thick,ink] (-0.26,0.26) -- (0.26,0.26);
+    \draw[thick,ink] (-0.2,-0.38) -- (0,0.02) -- (0.2,-0.38);
+    \node[font=\scriptsize,align=center,text width=1.7cm] at (0,-0.62) {#3};
+  \end{scope}}
+
+\begin{document}
+
+\begin{center}
+  {\Huge\bfseries\color{ink}Tradeskill}\\[2pt]
+  {\Large\color{teal}Skill-Swap Platform --- Technical Manual}\\[4pt]
+  {\small Version 1.0 \quad$\cdot$\quad Node.js / Express \quad$\cdot$\quad PostgreSQL (Neon) \quad$\cdot$\quad Vanilla SPA}\\[2pt]
+  {\footnotesize\color{muted}\url{https://github.com/spondonsaha/tradeskill}}
+\end{center}
+\vspace{-2pt}
+\hrule
+\vspace{4pt}
+
+\section{Overview}
+Tradeskill is a web platform where members \emph{teach one skill and learn another} instead of paying money.
+A post is a two-sided offer: \emph{``I can teach''} and \emph{``I want to learn''}. The system matches complementary
+posts, lets members propose and complete swaps, and rewards each completed swap with a verifiable digital certificate
+that can be shared on LinkedIn.
+
+\subsection{Feature summary}
+\begin{itemize}
+  \item \textbf{Accounts and profiles}: registration, login, editable bio, headline, location, languages, availability and website.
+  \item \textbf{Skill posts}: create, edit, delete, image cover, level and full-text search.
+  \item \textbf{Swaps}: propose, accept/decline, chat, mark complete; statuses \texttt{pending}, \texttt{accepted}, \texttt{declined}, \texttt{completed}.
+  \item \textbf{Smart matching}: mutual offer/want detection produces in-app alerts and a ``matches for you'' list.
+  \item \textbf{Credits}: soft currency used by the product; new members start with 2, each completed swap grants +1 to both, and members can top up +3.
+  \item \textbf{Certificates}: issued automatically on completion and shareable as public pages.
+  \item \textbf{Safety}: saves/wishlist, blocking, reporting, and an admin console for reports and members.
+  \item \textbf{Responsive UI}: warm amber/teal design system, split swap cards, motion and reduced-motion support.
+\end{itemize}
+
+\section{System architecture}
+Tradeskill is a classic three-tier web application with two managed cloud services. A single-page client is served as
+static assets; all dynamic work is exposed by one Express application, deployed as a Vercel serverless function and backed
+by Neon PostgreSQL. Images live in Cloudinary so the serverless filesystem is never used for persistence.
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[node distance=8mm and 10mm]
+  \node[box,fill=teal!10,draw=teal!60,minimum width=6.2cm] (client) {\textbf{Web Client (SPA)}\\[1pt]\texttt{index.html} + \texttt{app.js} + \texttt{style.css}\\ Hash router, API client, responsive UI};
+  \node[ext] (linkedin) [left=26mm of client] {LinkedIn\\share / add-to-profile URLs};
+  \node[box,fill=ink!5] (edge) [below left=12mm and 4mm of client] {Vercel Edge\\static assets\\(cached, compressed)};
+  \node[svc,minimum width=5.2cm] (api) [below right=12mm and 4mm of client] {\textbf{API Server (Express)}\\\texttt{server.js} serverless function\\auth, posts, swaps, messages, admin};
+  \node[data] (db) [below=16mm of api] {\textbf{Neon PostgreSQL}\\schema auto-initialised\\pooled, TLS};
+  \node[ext] (cloud) [right=22mm of api] {\textbf{Cloudinary}\\image uploads\\(\texttt{tradeskill/} folder)};
+
+  \draw[flow] (client.west) -- node[above,font=\scriptsize,align=center]{share link\\(new tab)} (linkedin.east);
+  \draw[flow] (client.south west) -- node[above,font=\scriptsize,align=center]{HTTPS\\GET assets} (edge.north);
+  \draw[flow] (client.south) -- node[above,font=\scriptsize,align=center]{HTTPS /api/*\\JSON + multipart} (api.north);
+  \draw[flow] (api) -- node[right,font=\scriptsize]{SQL (pg Pool)} (db);
+  \draw[flow] (api) -- node[above,font=\scriptsize,align=center]{upload image\\(<= 5 MB)} (cloud);
+\end{tikzpicture}}
+\caption{Runtime architecture. The browser talks only to the edge (assets) and the serverless API; secrets never reach the client.}
+\label{fig:arch}
+\end{figure}
+
+\section{Data model}
+The relational model is intentionally small and normalised around members, posts and swaps. Foreign keys use
+\texttt{ON DELETE CASCADE} so removing a user or post cleans up dependent rows; unique constraints make the main
+operations idempotent.
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[node distance=6mm]
+  \node[ent,fill=teal!7] (users) at (0,5.0) {\textbf{Users}\\[1pt]\underline{id} PK\\email (unique), password\\role, banned, credits\\bio, headline, location};
+  \node[ent,fill=teal!7] (blocks) at (5.2,5.0) {\textbf{Blocks}\\[1pt]\underline{blocker} PK/FK\\\underline{blocked} PK/FK};
+  \node[ent] (posts) at (-4.6,2.4) {\textbf{Posts}\\[1pt]\underline{id} PK\\user\_id FK $\rightarrow$ Users\\offer, want, level\\description, image};
+  \node[ent] (swaps) at (0,2.0) {\textbf{Swaps}\\[1pt]\underline{id} PK\\post\_id FK, from\_user FK\\to\_user FK, status\\unique(post\_id, from\_user)};
+  \node[ent] (messages) at (4.8,2.4) {\textbf{Messages}\\[1pt]\underline{id} PK\\sender FK, receiver FK\\body, read, created\_at};
+  \node[ent] (saves) at (-5.6,0.1) {\textbf{Saves}\\[1pt]\underline{user\_id} PK/FK\\\underline{post\_id} PK/FK};
+  \node[ent] (reviews) at (-2.4,0.0) {\textbf{Reviews}\\[1pt]\underline{id} PK\\swap\_id FK, reviewer FK\\reviewee FK, rating, comment\\unique(swap\_id, reviewer)};
+  \node[ent] (certs) at (2.4,0.0) {\textbf{Certificates}\\[1pt]\underline{id} PK\\swap\_id FK, learner FK\\teacher FK, skill\\unique(swap\_id, learner)};
+  \node[ent] (alerts) at (5.2,0.0) {\textbf{MatchAlerts}\\[1pt]\underline{id} PK\\user\_id FK, post\_id FK\\match\_post\_id FK, seen\\unique(user\_id, match\_post\_id)};
+
+  \draw[rel] (users) -- node[above,font=\tiny]{1..*} (posts);
+  \draw[rel] (users) -- node[above,font=\tiny]{1..*} (swaps);
+  \draw[rel] (posts) -- node[above,font=\tiny]{1..*} (swaps);
+  \draw[rel] (swaps) -- node[right,font=\tiny]{1..*} (reviews);
+  \draw[rel] (users) -- node[above,font=\tiny]{1..*} (messages);
+  \draw[rel] (users) -- node[left,font=\tiny]{1..*} (saves);
+  \draw[rel] (posts) -- node[below,font=\tiny]{1..*} (saves);
+  \draw[rel] (swaps) -- node[above,font=\tiny]{1..*} (certs);
+  \draw[rel] (users) -- node[below,font=\tiny]{1..*} (certs);
+  \draw[rel] (users) -- node[above,font=\tiny]{1..*} (alerts);
+  \draw[rel] (users) -- node[above,font=\tiny]{1..*} (blocks);
+\end{tikzpicture}}
+\caption{Entity--relationship overview of the core tables (key columns only).}
+\label{fig:er}
+\end{figure}
+
+{\scriptsize
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.7cm} >{\raggedright\arraybackslash}p{7.2cm} >{\raggedright\arraybackslash}p{5.6cm}@{}}
+\toprule
+\textbf{Table} & \textbf{Purpose} & \textbf{Keys / constraints}\\
+\midrule
+\endhead
+\texttt{users} & Accounts, role, credit balance and public profile fields & PK \texttt{id}; unique \texttt{email}\\
+\texttt{posts} & A skill offer and a desired skill, with cover and level & PK \texttt{id}; FK \texttt{user\_id}\\
+\texttt{swaps} & A request from one member to another for a post & PK \texttt{id}; FKs \texttt{post\_id}, \texttt{from\_user}, \texttt{to\_user}; unique(\texttt{post\_id},\texttt{from\_user})\\
+\texttt{messages} & Private chat, including auto starter message & PK \texttt{id}; FKs \texttt{sender}, \texttt{receiver}\\
+\texttt{reviews} & One 1--5 rating and comment per reviewer per completed swap & PK \texttt{id}; unique(\texttt{swap\_id},\texttt{reviewer})\\
+\texttt{saves} & Wishlist of posts & PK(\texttt{user\_id},\texttt{post\_id})\\
+\texttt{post\_views} & Per-viewer reach and hit counter for insights & PK(\texttt{post\_id},\texttt{viewer})\\
+\texttt{blocks} & Mutual suppression of posts, profiles and messages & PK(\texttt{blocker},\texttt{blocked})\\
+\texttt{reports} & Abuse reports on posts or members, with workflow status & PK \texttt{id}; optional FKs \texttt{post\_id}, \texttt{user\_id}\\
+\texttt{certificates} & Earned badge for a completed swap & PK \texttt{id}; unique(\texttt{swap\_id},\texttt{learner})\\
+\texttt{match\_alerts} & Smart-match notifications between two posts & PK \texttt{id}; unique(\texttt{user\_id},\texttt{match\_post\_id})\\
+\bottomrule
+\end{longtable}}
+
+\section{UML views}
+The application is implemented procedurally, so behaviour is best captured with a use-case model and a sequence
+model. The use-case diagram (Figure~\ref{fig:usecase}) shows the three actors; the sequence diagram
+(Figure~\ref{fig:seq}) shows the complete life cycle of a swap.
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize]
+  \draw[ink!40,dashed,rounded corners=6pt] (-4.3,3.3) rectangle (4.3,-5.1);
+  \node[font=\scriptsize\bfseries,color=teal] at (0,3.05) {Tradeskill system};
+
+  \umlactor{-5.8}{2.0}{Visitor}
+  \umlactor{-5.8}{-1.0}{Member}
+  \umlactor{5.8}{-1.0}{Admin}
+
+  \node[draw,ellipse,fill=teal!6,align=center,text width=2.0cm] (reg) at (-2.4,2.0) {Register / Login};
+  \node[draw,ellipse,fill=teal!6,align=center,text width=2.0cm] (browse) at (-2.4,0.7) {Browse skills};
+  \node[draw,ellipse,fill=teal!6,align=center,text width=2.0cm] (save) at (-2.4,-0.6) {Save skill};
+  \node[draw,ellipse,fill=amber!8,align=center,text width=2.0cm] (post) at (0.3,2.0) {Post a skill};
+  \node[draw,ellipse,fill=amber!8,align=center,text width=2.0cm] (propose) at (0.3,0.7) {Propose swap};
+  \node[draw,ellipse,fill=amber!8,align=center,text width=2.0cm] (chat) at (0.3,-0.6) {Chat};
+  \node[draw,ellipse,fill=amber!8,align=center,text width=2.0cm] (complete) at (0.3,-1.9) {Complete swap};
+  \node[draw,ellipse,fill=amber!8,align=center,text width=2.0cm] (review) at (0.3,-3.2) {Leave review};
+  \node[draw,ellipse,fill=amber!8,align=center,text width=2.0cm] (cert) at (0.3,-4.5) {Earn certificate};
+  \node[draw,ellipse,fill=ink!5,align=center,text width=2.0cm] (reports) at (3.0,-1.9) {Manage reports};
+  \node[draw,ellipse,fill=ink!5,align=center,text width=2.0cm] (members) at (3.0,-3.2) {Moderate members};
+  \node[draw,ellipse,fill=ink!5,align=center,text width=2.0cm] (stats) at (3.0,0.7) {View statistics};
+
+  \draw[ink!45] (-5.6,2.1) -- (reg);
+  \draw[ink!45] (-5.6,1.7) -- (browse);
+  \draw[ink!45] (-5.6,-0.9) -- (save);
+  \draw[ink!45] (-5.6,-1.0) -- (propose);
+  \draw[ink!45] (-5.6,-0.3) -- (chat);
+  \draw[ink!45] (-5.6,1.1) -- (post);
+  \draw[ink!45] (-5.6,-1.2) -- (complete);
+  \draw[ink!45] (-5.6,-1.4) -- (review);
+  \draw[ink!45] (-5.6,-1.6) -- (cert);
+  \draw[ink!45] (5.6,-1.1) -- (reports);
+  \draw[ink!45] (5.6,-1.4) -- (members);
+  \draw[ink!45] (5.6,-0.4) -- (stats);
+\end{tikzpicture}}
+\caption{UML use-case diagram. Members share browse/save/propose/chat/complete/review with administrator-only moderation.}
+\label{fig:usecase}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize]
+  \foreach \x/\n in {0/A: Sender,3.7/B: Receiver,7.6/API,10.9/DB}{
+    \node[draw,rounded corners=2pt,fill=white,inner sep=3pt,font=\scriptsize\bfseries] at (\x,0) {\n};
+    \draw[dashed,ink!30] (\x,-0.35) -- (\x,-11.2);}
+
+  \draw[flow] (0,-1.0) -- node[midway,above,fill=white,inner sep=1pt]{POST /api/swaps \{post\_id\}} (7.6,-1.0);
+  \draw[flow] (7.6,-1.9) -- node[midway,above,fill=white,inner sep=1pt]{INSERT swap (pending)} (10.9,-1.9);
+  \draw[flow] (7.6,-2.8) -- node[midway,above,fill=white,inner sep=1pt]{INSERT starter message} (10.9,-2.8);
+  \draw[flow] (7.6,-3.7) -- node[midway,above,fill=white,inner sep=1pt]{\{to: receiver\}} (0,-3.7);
+  \draw[flow] (3.7,-4.6) -- node[midway,above,fill=white,inner sep=1pt]{PATCH status=accepted} (7.6,-4.6);
+  \draw[flow] (7.6,-5.5) -- node[midway,above,fill=white,inner sep=1pt]{UPDATE swaps} (10.9,-5.5);
+  \draw[flow] (0,-6.4) -- node[midway,above,fill=white,inner sep=1pt]{POST /api/swaps/:id/complete} (7.6,-6.4);
+  \draw[flow] (7.6,-7.3) -- node[midway,above,fill=white,inner sep=1pt,align=center]{UPDATE completed; INSERT 2 certificates; credits +1} (10.9,-7.3);
+  \draw[flow] (7.6,-8.2) -- node[midway,above,fill=white,inner sep=1pt]{completed} (0,-8.2);
+  \draw[flow] (3.7,-9.1) -- node[midway,above,fill=white,inner sep=1pt]{POST /api/reviews \{rating,comment\}} (7.6,-9.1);
+  \draw[flow] (7.6,-10.0) -- node[midway,above,fill=white,inner sep=1pt]{INSERT review} (10.9,-10.0);
+\end{tikzpicture}}
+\caption{UML sequence diagram: propose, accept, complete (certificates + credits) and review.}
+\label{fig:seq}
+\end{figure}
+
+\section{API reference}
+All routes are JSON under \texttt{/api} and return \texttt{\{error\}} with a 4xx/5xx status on failure. Authentication uses
+\texttt{Authorization: Bearer <JWT>}. In the table, \emph{Pub} = public, \emph{User} = any signed-in member, \emph{Admin} = administrator.
+
+{\scriptsize
+\begin{longtable}{@{}l l c >{\raggedright\arraybackslash}p{7.0cm}@{}}
+\toprule
+\textbf{Method} & \textbf{Endpoint} & \textbf{Auth} & \textbf{Purpose}\\
+\midrule
+\endhead
+POST & \texttt{/api/register} & Pub & Create account (name, email, password); returns token and user.\\
+POST & \texttt{/api/login} & Pub & Authenticate; rejects suspended accounts.\\
+GET & \texttt{/api/me} & User & Return the current user.\\
+\addlinespace
+GET & \texttt{/api/posts?q=} & Pub & List/search posts; records post views for insights.\\
+GET & \texttt{/api/my/posts} & User & Posts owned by the current member.\\
+POST & \texttt{/api/posts} & User & Create a post; multipart image upload.\\
+PUT & \texttt{/api/posts/:id} & User & Edit an owned post; optional replacement image.\\
+DELETE & \texttt{/api/posts/:id} & User/Admin & Delete a post (owner or admin).\\
+\addlinespace
+POST & \texttt{/api/swaps} & User & Propose a swap and create the starter message.\\
+GET & \texttt{/api/swaps} & User & Swaps where the member is sender or receiver.\\
+PATCH & \texttt{/api/swaps/:id} & User & Recipient accepts or declines.\\
+POST & \texttt{/api/swaps/:id/complete} & User & Mark accepted swap complete; issue certificates and credits.\\
+GET & \texttt{/api/dashboard} & User & Aggregate counts, credits, unread and certificates.\\
+\addlinespace
+GET & \texttt{/api/conversations} & User & Conversation list with last message and unread flag.\\
+GET & \texttt{/api/messages/:id} & User & Thread with a member; marks incoming messages read.\\
+POST & \texttt{/api/messages} & User & Send a message (blocking is enforced).\\
+\addlinespace
+GET & \texttt{/api/users/:id} & Pub & Public profile with posts, reviews and certificates.\\
+PUT & \texttt{/api/me} & User & Update bio, headline, location, languages, availability, website.\\
+GET & \texttt{/api/matches} & User & Mutual offer/want matches for the member.\\
+POST & \texttt{/api/saves/:id} & User & Toggle a saved post.\\
+GET & \texttt{/api/saves} & User & Saved posts.\\
+GET & \texttt{/api/insights} & User & Per-post reach, views, saves and requests.\\
+POST & \texttt{/api/blocks/:id} & User & Toggle a block against a member.\\
+GET & \texttt{/api/blocks} & User & Members blocked by the current user.\\
+POST & \texttt{/api/reports} & User & Report a post or member.\\
+POST & \texttt{/api/reviews} & User & Review a completed swap (1--5).\\
+\addlinespace
+GET & \texttt{/api/alerts} & User & Smart-match alerts for the member.\\
+POST & \texttt{/api/alerts/read} & User & Mark all alerts as seen.\\
+POST & \texttt{/api/credits/topup} & User & Add 3 credits.\\
+GET & \texttt{/api/certificates} & User & List certificates (backfills any missing).\\
+GET & \texttt{/api/certificates/:id} & Pub & Public certificate data.\\
+\addlinespace
+GET & \texttt{/api/admin/reports} & Admin & Reports with reporter, target and status.\\
+PATCH & \texttt{/api/admin/reports/:id} & Admin & Resolve or dismiss a report.\\
+GET & \texttt{/api/admin/stats} & Admin & Members, posts, accepted swaps and messages.\\
+GET & \texttt{/api/admin/users} & Admin & Member directory with post counts.\\
+PATCH & \texttt{/api/admin/users/:id} & Admin & Suspend or restore a non-admin member.\\
+\bottomrule
+\end{longtable}}
+
+\section{Client application}
+The client is a dependency-free single-page application. A tiny hash router maps URLs to view functions; the same
+\texttt{app.js} holds API access, rendering and event handling, while \texttt{style.css} defines the warm design system.
+
+{\scriptsize
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.4cm}@{}}
+\toprule
+\normalfont\textbf{Route} & \normalfont\textbf{View} & \normalfont\textbf{Access}\\
+\midrule
+\#/ & Home: hero, search, chips, steps, fresh posts & Public\\
+\#/browse/:q & Browse and search results & Public\\
+\#/login, \#/register & Authentication forms & Public\\
+\#/dash & Dashboard: stats, credits, alerts, swaps, insights & Member\\
+\#/new, \#/edit/:id & Create/edit a post with live split-card preview & Member\\
+\#/messages/:id & Conversation list and chat thread & Member\\
+\#/saved & Saved posts & Member\\
+\#/certificates, \#/certificate/:id & Certificate list and public certificate & Member / Public\\
+\#/u/:id & Public profile, skills, reviews, certificates & Public\\
+\#/admin & Reports, members and post moderation & Admin\\
+\bottomrule
+\end{tabularx}}
+
+\section{Deployment and configuration}
+The repository is deployed to Vercel; the same code runs locally with \texttt{node server.js}. Vercel routes
+\texttt{/api/*} to the serverless function and serves \texttt{public/} as static assets. PostgreSQL is Neon and image
+storage is Cloudinary, so the function is stateless.
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[node distance=6mm and 10mm]
+  \node[box] (dev) {Developer\\\texttt{git push}};
+  \node[box] (gh) [right=of dev] {GitHub\\repository};
+  \node[box,fill=ink!6] (build) [right=of gh] {Vercel build\\\texttt{npm install}};
+  \node[svc] (edge) [right=16mm of build,yshift=9mm] {Edge/static\\\texttt{public/**}};
+  \node[svc] (fn) [right=16mm of build,yshift=-9mm] {Serverless\\\texttt{server.js}};
+  \node[data] (neon) [right=of fn] {Neon PostgreSQL};
+  \node[ext] (cloud) [right=of edge] {Cloudinary};
+  \draw[flow] (dev) -- (gh);
+  \draw[flow] (gh) -- (build);
+  \draw[flow] (build) -- (edge);
+  \draw[flow] (build) -- (fn);
+  \draw[flow] (fn) -- (neon);
+  \draw[flow] (fn.east) -- (cloud.south west);
+\end{tikzpicture}}
+\caption{Deployment pipeline from commit to runtime services.}
+\label{fig:deploy}
+\end{figure}
+
+\subsection{Environment variables}
+{\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l >{\raggedright\arraybackslash}X@{}}
+\toprule
+\normalfont\textbf{Variable} & \normalfont\textbf{Description}\\
+\midrule
+DATABASE\_URL & Neon PostgreSQL connection string (TLS enabled).\\
+JWT\_SECRET & Long random secret used to sign 7-day session tokens.\\
+ADMIN\_EMAIL / ADMIN\_PASSWORD & Bootstrap administrator created on first start.\\
+CLOUDINARY\_CLOUD\_NAME & Cloudinary cloud name for image storage.\\
+CLOUDINARY\_API\_KEY & Cloudinary API key.\\
+CLOUDINARY\_API\_SECRET & Cloudinary API secret (server-side only).\\
+\bottomrule
+\end{tabularx}}
+
+\subsection{Local and production run}
+\begin{enumerate}
+  \item \texttt{npm install}; copy \texttt{.env.example} to \texttt{.env} and fill in the variables above.
+  \item \texttt{npm start}; open \texttt{http://localhost:3000}. Tables are created automatically on first start.
+  \item On Vercel, import the repository, add the environment variables, and deploy. Do not commit \texttt{.env}.
+\end{enumerate}
+
+\section{Security, integrity and operations}
+\subsection{Security model}
+\begin{itemize}
+  \item \textbf{Authentication}: JWT (HS256) with 7-day expiry; the auth middleware reloads the user and rejects banned accounts.
+  \item \textbf{Authorisation}: member-scoped queries use the token subject; admin routes require \texttt{role = admin}.
+  \item \textbf{Data access}: all SQL uses parameterised queries; the pool uses TLS for non-local databases.
+  \item \textbf{Uploads}: only \texttt{image/*}, limited to 5 MB, streamed to Cloudinary; the database stores the secure URL.
+  \item \textbf{Privacy}: blocks hide posts, profiles and messages in both directions; banned users are excluded from listings.
+  \item \textbf{Integrity}: unique keys make swap proposals, reviews and certificates idempotent; deletes cascade.
+\end{itemize}
+
+\subsection{Business rules}
+\begin{itemize}
+  \item A swap starts \texttt{pending}; only the recipient may set \texttt{accepted} or \texttt{declined}; either participant may complete an accepted swap.
+  \item Completing a swap issues one certificate per learner and grants +1 credit to both participants; new members start with 2 credits.
+  \item Reviews require a completed swap and are unique per reviewer; ratings are 1--5 and drive profile averages.
+  \item Smart alerts are created when two posts have complementary offer/want pairs; alerts are marked seen in bulk.
+\end{itemize}
+
+\subsection{Troubleshooting}
+\begin{itemize}
+  \item \emph{``Server error'' at startup}: verify \texttt{DATABASE\_URL} and TLS access; the schema and admin are initialised on first request.
+  \item \emph{Images not appearing}: check the three Cloudinary variables and the \texttt{tradeskill/} folder permissions.
+  \item \emph{Admin panel empty or forbidden}: confirm the account has \texttt{role = admin}; bootstrap credentials come from \texttt{ADMIN\_*}.
+  \item \emph{Certificates missing}: open the certificates page; the API backfills issues for completed swaps on demand.
+  \item \emph{Stale secrets}: rotate \texttt{JWT\_SECRET} to invalidate all sessions, and rotate the Neon and Cloudinary credentials regularly.
+\end{itemize}
+
+\vspace{2pt}
+\hrule
+\vspace{2pt}
+{\footnotesize\color{muted}
+Tradeskill Technical Manual --- compile with \texttt{pdflatex tradeskill-manual.tex} (twice).\\
+Source of truth: \texttt{server.js}, \texttt{schema.sql} and \texttt{public/}.}
+
+\end{document}
