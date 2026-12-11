@@ -36,7 +36,13 @@ function nav() {
 const hue = s => [...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) * 47 % 360;
 const SKILLS = ['Guitar', 'Python', 'Spanish', 'Photography', 'Piano', 'Design', 'Cooking', 'Math', 'Yoga', 'Drawing'];
 const chips = () => SKILLS.map(s => `<a href="#/browse/${s}">${s}</a>`).join('');
-const certCard = (c, learner) => `<div class="cert"><div class="cert-in"><small>Tradeskill Certificate</small><h3>${esc(c.skill)}</h3><p><b>${esc(learner)}</b> completed <b>${esc(c.skill)}</b> learning with <b>${esc(c.teacher_name)}</b>.</p><div class="cert-foot"><span>${new Date(c.created_at).toLocaleDateString()}</span><span class="cert-seal">Verified Swap</span></div></div></div>`;
+const certCard = (c, learner) => {
+  const url = location.origin + location.pathname + '#/certificate/' + c.id;
+  const li = 'https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(url);
+  const liAdd = 'https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=' + encodeURIComponent(c.skill + ' Skill Certificate') + '&organizationName=' + encodeURIComponent('Tradeskill') + '&issueYear=' + new Date(c.created_at).getFullYear() + '&issueMonth=' + (new Date(c.created_at).getMonth()+1) + '&certUrl=' + encodeURIComponent(url) + '&certId=' + encodeURIComponent('TS-' + c.id);
+  return `<div class="cert"><div class="cert-in"><small>Tradeskill Certificate</small><h3>${esc(c.skill)}</h3><p><b>${esc(learner)}</b> completed <b>${esc(c.skill)}</b> learning with <b>${esc(c.teacher_name)}</b>.</p><div class="cert-foot"><span>${new Date(c.created_at).toLocaleDateString()}</span><span class="cert-seal">Verified Swap</span></div></div><div class="cert-actions"><a class="btn sm" href="${li}" target="_blank" rel="noopener noreferrer">Share on LinkedIn</a><a class="btn sm alt" href="${liAdd}" target="_blank" rel="noopener noreferrer">Add to LinkedIn</a><button class="btn sm alt" data-copycert="${c.id}">Copy link</button><a class="btn sm ghost" href="#/certificate/${c.id}">View</a></div></div>`;
+};
+
 const card = p => `<article class="card" style="--h:${hue(p.offer)};--h2:${hue(p.want)}"><div class="media">${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.offer)} lesson" loading="lazy">` : `<div class="ph"><span>${esc(p.offer[0])}</span></div>`}<em class="lv">${esc(p.level)}</em>${p.rating ? `<em class="rt">★ ${p.rating}</em>` : ''}${p.user_id !== me?.id ? `<button class="hrt ${p.saved ? 'on' : ''}" data-save="${p.id}" aria-label="Save to wishlist">${p.saved ? '♥' : '♡'}</button>` : ''}</div>
 <div class="swap"><div class="t"><small>Teaches</small><b>${esc(p.offer)}</b></div><i aria-hidden="true">⇄</i><div class="w"><small>Wants</small><b>${esc(p.want)}</b></div></div>
 <div class="cb"><p>${esc(p.description) || 'Open to a friendly, relaxed swap.'}</p><footer>${ava(p.name)}<a href="#/u/${p.user_id}">${esc(p.name)}</a>${p.user_id === me?.id ? `<a class="btn sm alt" href="#/edit/${p.id}">Edit</a>` : `<button class="flag" data-rp="${p.id}" title="Report this post" aria-label="Report this post">⚑</button><button class="btn sm" data-swap="${p.id}">Propose swap</button>`}</footer></div></article>`;
@@ -170,6 +176,13 @@ async function adminView() {
   <h2>Skill posts</h2><div class="scroll"><table class="tbl"><tr><th>Teaches</th><th>Wants</th><th>By</th><th></th></tr>${ps.map(p => `<tr><td>${esc(p.offer)}</td><td>${esc(p.want)}</td><td>${esc(p.name)}</td><td><button class="btn sm red" data-del="${p.id}">Remove</button></td></tr>`).join('')}</table></div>`);
 }
 
+async function certificatePage(id) {
+  const c = await api('/certificates/' + id);
+  const url = location.origin + location.pathname + '#/certificate/' + c.id;
+  const li = 'https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(url);
+  const liAdd = 'https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=' + encodeURIComponent(c.skill + ' Skill Certificate') + '&organizationName=' + encodeURIComponent('Tradeskill') + '&issueYear=' + new Date(c.created_at).getFullYear() + '&issueMonth=' + (new Date(c.created_at).getMonth()+1) + '&certUrl=' + encodeURIComponent(url) + '&certId=' + encodeURIComponent('TS-' + c.id);
+  app.innerHTML = `<div class="wrap sec"><div class="cert-page"><p class="mut" style="margin-bottom:14px">Digital skill certificate</p><div class="cert cert-big"><div class="cert-in"><small>Tradeskill Certificate of Skill Completion</small><h3>${esc(c.skill)}</h3><p style="font-size:1.1rem;margin:10px 0"><b>${esc(c.learner_name)}</b> completed <b>${esc(c.skill)}</b> learning with <b>${esc(c.teacher_name)}</b>.</p><p class="mut">This badge was earned through a completed real skill swap on Tradeskill.</p><div class="cert-foot"><span>Issued ${new Date(c.created_at).toLocaleDateString()}</span><span class="cert-seal">Verified Swap � TS-${c.id}</span></div></div><div class="cert-actions"><a class="btn" href="${li}" target="_blank" rel="noopener noreferrer">Share on LinkedIn</a><a class="btn alt" href="${liAdd}" target="_blank" rel="noopener noreferrer">Add to LinkedIn profile</a><button class="btn alt" data-copycert="${c.id}">Copy certificate link</button></div></div><div class="panel" style="margin-top:18px"><h2 style="margin:0 0 8px">Share this badge</h2><p class="mut">Use �Share on LinkedIn� to post your achievement, or �Add to LinkedIn profile� to add it under Licenses & Certifications.</p></div></div></div>`;
+}
 async function profile(id) {
   const d = await api('/users/' + id), u = d.user, own = me && me.id == u.id;
   const fld = (k, l, ph) => `<label>${l}<input name="${k}" value="${esc(u[k])}" placeholder="${ph}" maxlength="120"></label>`;
@@ -210,6 +223,7 @@ app.addEventListener('click', async e => {
     if (b.dataset.rev) review(b.dataset.rev);
     if (b.dataset.del && confirm('Delete this post?')) { await api('/posts/' + b.dataset.del, { method: 'DELETE' }); toast('Deleted'); route(); }
     if (b.dataset.ban) { await api('/admin/users/' + b.dataset.ban, { method: 'PATCH', body: { banned: b.dataset.to === 'true' } }); toast('Member updated'); route(); }
+    if (b.dataset.copycert) { const url = location.origin + location.pathname + '#/certificate/' + b.dataset.copycert; try { await navigator.clipboard.writeText(url); toast('Certificate link copied'); } catch { prompt('Copy certificate link:', url); } }
   } catch (x) { toast(x.message); }
 });
 
@@ -239,7 +253,7 @@ async function route() {
   nav();
   if (me) api('/dashboard').then(s => { if (s.unread) document.querySelectorAll('#nav a[href="#/messages"],#tabs a[href="#/messages"]').forEach(m => m.insertAdjacentHTML('beforeend', `<b class="bdg">${s.unread}</b>`)); }).catch(() => {});
   if (guarded.has(r) && !me) { location.hash = '#/login'; return; }
-  const v = { '': home, browse: () => browse(a), login: () => authView(0), register: () => authView(1), dash, new: newPost, messages: () => messages(a), admin: adminView, edit: async () => { const p = (await api('/my/posts')).find(x => x.id == a); if (!p) throw new Error('Post not found'); newPost(p); }, saved, u: () => profile(a) }[r] || home;
+  const v = { '': home, browse: () => browse(a), login: () => authView(0), register: () => authView(1), dash, new: newPost, messages: () => messages(a), admin: adminView, certificate: () => certificatePage(a), edit: async () => { const p = (await api('/my/posts')).find(x => x.id == a); if (!p) throw new Error('Post not found'); newPost(p); }, saved, u: () => profile(a) }[r] || home;
   const sk = setTimeout(() => { app.innerHTML = '<div class="wrap sec"><div class="grid">' + '<div class="skel"></div>'.repeat(3) + '</div></div>'; }, 300);
   try { await v(); } catch (x) { app.innerHTML = empty(esc(x.message)); }
   clearTimeout(sk); reveal();

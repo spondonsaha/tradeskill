@@ -230,6 +230,13 @@ app.get('/api/certificates', auth, wrap(async (req, res) => {
   res.json(await q(`select c.id,c.skill,c.created_at,u.name teacher_name,c.teacher from certificates c join users u on u.id=c.teacher where c.learner=$1 order by c.id desc`, [req.user.id]));
 }));
 
+app.get('/api/certificates/:id', wrap(async (req, res) => {
+  const [c] = await q(`select c.id,c.skill,c.created_at,c.learner,c.teacher,l.name learner_name,u.name teacher_name
+    from certificates c join users l on l.id=c.learner join users u on u.id=c.teacher where c.id=$1`, [req.params.id]);
+  if (!c) return res.status(404).json({ error: 'Certificate not found' });
+  res.json(c);
+}));
+
 // ---- admin
 app.get('/api/admin/stats', auth, admin, wrap(async (req, res) => res.json((await q(
   `select (select count(*) from users)::int users,(select count(*) from posts)::int posts,

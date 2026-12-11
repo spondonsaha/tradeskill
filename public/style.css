@@ -189,3 +189,7 @@ dialog[open]{animation:dlg .38s cubic-bezier(.2,.9,.3,1.2)}dialog[open]::backdro
 .cert-foot{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:16px;font-size:.86rem;color:#6a6558}
 .cert-seal{background:#2d6a4f;color:#fff;padding:6px 10px;border-radius:999px;font-weight:700}
 .item.unseen{border-left:4px solid #2d6a4f;background:#f6fbf8}
+.cert-actions{display:flex;gap:8px;flex-wrap:wrap;padding:12px 4px 0}
+.cert-big .cert-in{min-height:260px;padding:28px}
+.cert-big h3{font-size:2rem}
+.cert-page{max-width:820px;margin:0 auto}
