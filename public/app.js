@@ -44,18 +44,18 @@ const certCard = (c, learner) => {
 };
 
 const card = p => `<article class="card" style="--h:${hue(p.offer)};--h2:${hue(p.want)}"><div class="media">${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.offer)} lesson" loading="lazy">` : `<div class="ph"><span>${esc(p.offer[0])}</span></div>`}<em class="lv">${esc(p.level)}</em>${p.rating ? `<em class="rt">* ${p.rating}</em>` : ''}${p.user_id !== me?.id ? `<button class="hrt ${p.saved ? 'on' : ''}" data-save="${p.id}" aria-label="Save to wishlist">${p.saved ? '&#9829;' : '&#9825;'}</button>` : ''}</div>
-<div class="swap"><div class="t"><small>Teaches</small><b>${esc(p.offer)}</b></div><i aria-hidden="true">&harr;</i><div class="w"><small>Wants</small><b>${esc(p.want)}</b></div></div>
+<div class="swap"><div class="t"><small>I can teach</small><b>${esc(p.offer)}</b></div><i aria-hidden="true">&harr;</i><div class="w"><small>I want to learn</small><b>${esc(p.want)}</b></div></div>
 <div class="cb"><p>${esc(p.description) || 'Open to a friendly, relaxed swap.'}</p><footer>${ava(p.name)}<a href="#/u/${p.user_id}">${esc(p.name)}</a>${p.user_id === me?.id ? `<a class="btn sm alt" href="#/edit/${p.id}">Edit</a>` : `<button class="flag" data-rp="${p.id}" title="Report this post" aria-label="Report this post">&#9873;</button><button class="btn sm" data-swap="${p.id}">Propose swap</button>`}</footer></div></article>`;
 
 const empty = (t, l, h) => `<div class="empty"><p>${t}</p>${l ? `<p style="margin-top:14px"><a class="btn sm" href="${h}">${l}</a></p>` : ''}</div>`;
 
 async function home() {
   const ps = await api('/posts').catch(() => []);
-  app.innerHTML = `<div class="wrap"><section class="hero"><div><h1>Trade your talent for someone else's.</h1>
-  <p>Teach guitar, learn programming. Tradeskill matches people who want to learn each other's skills. No money involved.</p>
+  app.innerHTML = `<div class="wrap"><section class="hero"><div><p class="eyebrow">The skill-swap community</p><h1>Trade skills, <span class="grad">not money.</span></h1>
+  <p>Teach what you know, learn what you love. Tradeskill pairs people for real 1:1 swaps - with credits, smart matches and shareable certificates.</p>
   <div class="row"><a class="btn big" href="#/${me ? 'new' : 'register'}">${me ? 'Post a skill' : 'Start swapping free'}</a><a class="btn ghost big" href="#/browse">Browse skills</a></div></div>
-  <div class="stage" aria-hidden="true"><div class="c a"><small>Maya teaches</small><b>Guitar</b><span class="tag">wants Python</span></div><div class="sw">&harr;</div><div class="c b"><small>Arif teaches</small><b>Python</b><span class="tag">wants Guitar</span></div>
-  <div class="chip2 c1">* 4.9 - swap completed</div><div class="chip2 c2">Spanish &harr; Photography</div></div></section>
+  <div class="stage" aria-hidden="true"><div class="c a"><small>I can teach</small><b>Guitar</b><span class="tag">Beginner friendly</span></div><div class="sw">&harr;</div><div class="c b"><small>I want to learn</small><b>Spanish</b><span class="tag">Hola! Let's swap</span></div>
+  <div class="chip2 c1">* 4.9 - swap completed</div><div class="chip2 c2">Guitar &harr; Spanish</div></div></section>
   <div class="chips pop">${chips()}</div>
   <section class="sec"><h2>Three steps to your first swap</h2><div class="steps"><div><i>1</i><b>Post your skill</b>Say what you can teach and what you want to learn. Add a photo.</div><div><i>2</i><b>Propose a swap</b>Find someone whose skill matches your goal and send a request.</div><div><i>3</i><b>Trade lessons</b>Chat, set a schedule, teach each other, then leave a review.</div></div></section>
   <section class="sec"><h2>Fresh from the community</h2>${ps.length ? `<div class="grid">${ps.slice(0, 6).map(card).join('')}</div>` : empty('No skills posted yet. Be the first.', 'Post a skill', '#/new')}</section>
