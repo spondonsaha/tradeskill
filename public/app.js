@@ -28,7 +28,7 @@ function nav() {
   tabs(r);
   const a = (h, t) => `<a class="l ${r === h ? 'on' : ''}" href="#/${h}">${t}</a>`;
   $('#nav').innerHTML = `<div class="wrap"><a class="logo" href="#/"><i></i>Tradeskill</a>${a('browse', 'Browse skills')}
-  ${me ? a('dash', 'Dashboard') + a('saved', '♥ Saved') + a('messages', 'Messages') + (me.role === 'admin' ? a('admin', 'Admin') : '') + '<a class="btn sm hide-m" href="#/new">Post a skill</a><a class="l" href="#" id="out">Log out</a>'
+  ${me ? a('dash', 'Dashboard') + a('saved', '♥ Saved') + a('certificates', 'Certificates') + a('messages', 'Messages') + (me.role === 'admin' ? a('admin', 'Admin') : '') + '<a class="btn sm hide-m" href="#/new">Post a skill</a><a class="l" href="#" id="out">Log out</a>'
     : a('login', 'Log in') + '<a class="btn sm" href="#/register">Join free</a>'}</div>`;
   const o = $('#out'); if (o) o.onclick = e => { e.preventDefault(); localStorage.removeItem('t'); token = me = null; location.hash = '#/'; route(); };
 }
@@ -102,7 +102,7 @@ function newPost(p = null) {
 function shell(active, html) {
   const l = (h, t) => `<a class="${active === h ? 'on' : ''}" href="#/${h}">${t}</a>`;
   app.innerHTML = `<div class="shell"><aside class="side"><div class="me">${ava(me.name)}<div><b>${esc(me.name)}</b><small>${me.role === 'admin' ? 'Administrator' : 'Member'}</small></div></div>
-  ${l('dash', 'Overview')}${l('messages', 'Messages')}${l('saved', 'Saved skills')}${l('new', 'Post a skill')}${l('browse', 'Browse skills')}<a href="#/u/${me.id}">My profile</a>${me.role === 'admin' ? l('admin', 'Admin panel') : ''}</aside><section class="main"><nav class="qlinks" aria-label="Sections">${[['dash', 'Overview'], ['messages', 'Messages'], ['saved', 'Saved'], ['new', 'Post a skill'], ['u/' + me.id, 'My profile']].concat(me.role === 'admin' ? [['admin', 'Admin']] : []).map(x => `<a class="${active === x[0] ? 'on' : ''}" href="#/${x[0]}">${x[1]}</a>`).join('')}</nav>${html}</section></div>`;
+  ${l('dash', 'Overview')}${l('messages', 'Messages')}${l('saved', 'Saved skills')}${l('certificates', 'Certificates')}${l('new', 'Post a skill')}${l('browse', 'Browse skills')}<a href="#/u/${me.id}">My profile</a>${me.role === 'admin' ? l('admin', 'Admin panel') : ''}</aside><section class="main"><nav class="qlinks" aria-label="Sections">${[['dash', 'Overview'], ['messages', 'Messages'], ['saved', 'Saved'], ['certificates','Certificates'], ['new', 'Post a skill'], ['u/' + me.id, 'My profile']].concat(me.role === 'admin' ? [['admin', 'Admin']] : []).map(x => `<a class="${active === x[0] ? 'on' : ''}" href="#/${x[0]}">${x[1]}</a>`).join('')}</nav>${html}</section></div>`;
 }
 
 async function dash() {
@@ -117,7 +117,8 @@ async function dash() {
   shell('dash', `<h1>Hi ${esc(me.name.split(' ')[0])}, here�s your week</h1><div class="tiles">${t(s.credits ?? 0,'Credits')}${t(s.pending, 'Requests waiting')}${t(s.active, 'Active swaps')}${t(s.alerts ?? 0, 'Smart alerts')}${t(s.certificates ?? 0,'Certificates')}</div>
   <div class="creditbar panel"><div class="g"><b>Swap Credits</b><em>Use 1 credit to propose a swap. Earn +1 when a swap is completed. New members get starter credits.</em></div><div class="row"><span class="creditpill">? ${s.credits ?? 0} credits</span><button class="btn sm" id="topup">Add 3 credits</button></div></div>
   ${alerts.length ? `<h2>Smart match alerts</h2><div class="list">${alerts.map(a=>`<div class="item ${a.seen?'':'unseen'}"><div class="g"><b>${esc(a.match_name)} is a smart match</b><em>They teach <b>${esc(a.match_offer)}</b> and want <b>${esc(a.match_want)}</b> � matches your post (${esc(a.my_offer)} ? ${esc(a.my_want)})</em></div><a class="btn sm" href="#/u/${a.match_user_id}">View profile</a></div>`).join('')}</div><p style="margin:-4px 0 14px"><button class="btn sm alt" id="markAlerts">Mark alerts as seen</button></p>` : `<h2>Smart match alerts</h2>${empty('No smart matches yet. Post a skill and we�ll alert you when someone is a good fit.')}`}
-  ${certs.length ? `<h2>Your certificates</h2><div class="certs">${certs.map(c=>certCard(c, me.name)).join('')}</div>` : ''}
+  <h2>Your certificates</h2>
+  ${certs.length ? `<div class="certs">${certs.map(c=>certCard(c, me.name)).join('')}</div>` : empty('No certificates yet. When a swap is completed, you�ll earn a digital badge you can share on LinkedIn.', 'Open certificates', '#/certificates')}
   ${mt.length ? `<h2>Matches for you</h2><p class="mut" style="margin:-6px 0 14px">These members teach what you want to learn and want what you teach.</p><div class="grid">${mt.map(card).join('')}</div>` : ''}<h2>Swap requests</h2><div class="list">${sw.map(row).join('') || empty('No swap requests yet. Browse skills and propose your first swap.', 'Browse skills', '#/browse')}</div>
   ${ins.length ? `<h2>Post insights</h2><div class="list">${ins.map(i => `<div class="item"><div class="g"><b>${esc(i.offer)} ? ${esc(i.want)}</b><em>${i.reach ? Math.round(i.requests / i.reach * 100) : 0}% of people reached asked to swap</em></div><div class="ins"><span><b>${i.reach}</b>People reached</span><span><b>${i.views}</b>Views</span><span><b>${i.saves}</b>Saves</span><span><b>${i.requests}</b>Requests</span></div></div>`).join('')}</div>` : ''}<h2>Your posts</h2>${ps.length ? `<div class="grid" id="mine">${ps.map(card).join('')}</div>` : empty('You haven�t posted a skill yet.', 'Post a skill', '#/new')}${bl.length ? `<h2>Blocked members</h2><div class="list">${bl.map(x => `<div class="item">${ava(x.name)}<div class="g"><b>${esc(x.name)}</b></div><button class="btn sm alt" data-block="${x.id}">Unblock</button></div>`).join('')}</div>` : ''}`);
   document.querySelectorAll('#mine .card footer').forEach((f, i) => { f.insertAdjacentHTML('beforeend', `<button class="btn sm red" data-del="${ps[i].id}">Delete</button>`); });
@@ -183,6 +184,11 @@ async function certificatePage(id) {
   const liAdd = 'https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=' + encodeURIComponent(c.skill + ' Skill Certificate') + '&organizationName=' + encodeURIComponent('Tradeskill') + '&issueYear=' + new Date(c.created_at).getFullYear() + '&issueMonth=' + (new Date(c.created_at).getMonth()+1) + '&certUrl=' + encodeURIComponent(url) + '&certId=' + encodeURIComponent('TS-' + c.id);
   app.innerHTML = `<div class="wrap sec"><div class="cert-page"><p class="mut" style="margin-bottom:14px">Digital skill certificate</p><div class="cert cert-big"><div class="cert-in"><small>Tradeskill Certificate of Skill Completion</small><h3>${esc(c.skill)}</h3><p style="font-size:1.1rem;margin:10px 0"><b>${esc(c.learner_name)}</b> completed <b>${esc(c.skill)}</b> learning with <b>${esc(c.teacher_name)}</b>.</p><p class="mut">This badge was earned through a completed real skill swap on Tradeskill.</p><div class="cert-foot"><span>Issued ${new Date(c.created_at).toLocaleDateString()}</span><span class="cert-seal">Verified Swap � TS-${c.id}</span></div></div><div class="cert-actions"><a class="btn" href="${li}" target="_blank" rel="noopener noreferrer">Share on LinkedIn</a><a class="btn alt" href="${liAdd}" target="_blank" rel="noopener noreferrer">Add to LinkedIn profile</a><button class="btn alt" data-copycert="${c.id}">Copy certificate link</button></div></div><div class="panel" style="margin-top:18px"><h2 style="margin:0 0 8px">Share this badge</h2><p class="mut">Use �Share on LinkedIn� to post your achievement, or �Add to LinkedIn profile� to add it under Licenses & Certifications.</p></div></div></div>`;
 }
+async function certificatesPage() {
+  const certs = await api('/certificates').catch(()=>[]);
+  shell('certificates', `<h1>Certificates & badges</h1><p class="mut" style="margin:-6px 0 18px">Earn a digital skill certificate when you complete a swap. Share it on LinkedIn or copy your badge link.</p>${certs.length ? `<div class="certs">${certs.map(c=>certCard(c, me.name)).join('')}</div>` : empty('No certificates yet. Complete a swap to earn your first skill badge.', 'Browse skills', '#/browse')}`);
+}
+
 async function profile(id) {
   const d = await api('/users/' + id), u = d.user, own = me && me.id == u.id;
   const fld = (k, l, ph) => `<label>${l}<input name="${k}" value="${esc(u[k])}" placeholder="${ph}" maxlength="120"></label>`;
@@ -245,7 +251,7 @@ function reveal() {
   document.querySelectorAll('#app .tile b,#app .ins b').forEach(el => { const n = parseInt(el.textContent); if (isNaN(n) || el.dataset.n) return; el.dataset.n = n; el.textContent = '0'; io.observe(el); });
 }
 
-const guarded = new Set(['edit', 'saved', 'dash', 'new', 'messages', 'admin']);
+const guarded = new Set(['edit', 'saved', 'dash', 'new', 'messages', 'admin', 'certificates']);
 async function route() {
   clearInterval(poll);
   if (token && !me) me = await api('/me').catch(() => { localStorage.removeItem('t'); token = null; return null; });
@@ -253,7 +259,7 @@ async function route() {
   nav();
   if (me) api('/dashboard').then(s => { if (s.unread) document.querySelectorAll('#nav a[href="#/messages"],#tabs a[href="#/messages"]').forEach(m => m.insertAdjacentHTML('beforeend', `<b class="bdg">${s.unread}</b>`)); }).catch(() => {});
   if (guarded.has(r) && !me) { location.hash = '#/login'; return; }
-  const v = { '': home, browse: () => browse(a), login: () => authView(0), register: () => authView(1), dash, new: newPost, messages: () => messages(a), admin: adminView, certificate: () => certificatePage(a), edit: async () => { const p = (await api('/my/posts')).find(x => x.id == a); if (!p) throw new Error('Post not found'); newPost(p); }, saved, u: () => profile(a) }[r] || home;
+  const v = { '': home, browse: () => browse(a), login: () => authView(0), register: () => authView(1), dash, new: newPost, messages: () => messages(a), admin: adminView, certificate: () => certificatePage(a), certificates: certificatesPage, edit: async () => { const p = (await api('/my/posts')).find(x => x.id == a); if (!p) throw new Error('Post not found'); newPost(p); }, saved, u: () => profile(a) }[r] || home;
   const sk = setTimeout(() => { app.innerHTML = '<div class="wrap sec"><div class="grid">' + '<div class="skel"></div>'.repeat(3) + '</div></div>'; }, 300);
   try { await v(); } catch (x) { app.innerHTML = empty(esc(x.message)); }
   clearTimeout(sk); reveal();
