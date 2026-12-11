@@ -141,8 +141,16 @@ app.get('/api/users/:id', wrap(async (req, res) => {
     certificates: await q(`select c.id,c.skill,c.created_at,u.name teacher_name,c.teacher from certificates c join users u on u.id=c.teacher where c.learner=$1 order by c.id desc`, [user.id]) });
 }));
 app.post('/api/swaps/:id/complete', auth, wrap(async (req, res) => {
-  await q(`update swaps set status='completed' where id=$1 and status='accepted' and (from_user=$2 or to_user=$2)`, [req.params.id, req.user.id]);
-  res.json({ ok: true });
+  const [sw] = await q(`update swaps set status='completed' where id=$1 and status='accepted' and (from_user=$2 or to_user=$2) returning *`, [req.params.id, req.user.id]);
+  const [cur] = sw ? [sw] : await q(`select * from swaps where id=$1 and status='completed' and (from_user=$2 or to_user=$2)`, [req.params.id, req.user.id]);
+  if (!cur) return res.status(400).json({ error: 'Swap not found or not ready to complete' });
+  const [p] = await q('select offer,want from posts where id=$1', [cur.post_id]);
+  if (p) {
+    const [c1] = await q('insert into certificates(swap_id,learner,teacher,skill) values($1,$2,$3,$4) on conflict do nothing returning id', [cur.id, cur.from_user, cur.to_user, p.offer]);
+    const [c2] = await q('insert into certificates(swap_id,learner,teacher,skill) values($1,$2,$3,$4) on conflict do nothing returning id', [cur.id, cur.to_user, cur.from_user, p.want]);
+    if (sw && (c1 || c2)) await q('update users set credits=credits+1 where id=$1 or id=$2', [cur.from_user, cur.to_user]);
+  }
+  res.json({ ok: true, completed: true });
 }));
 app.post('/api/reviews', auth, wrap(async (req, res) => {
   const { swap_id, comment } = req.body, rating = Math.round(+req.body.rating);
@@ -227,6 +235,14 @@ app.post('/api/credits/topup', auth, wrap(async (req, res) => {
   res.json({ credits: u.credits });
 }));
 app.get('/api/certificates', auth, wrap(async (req, res) => {
+  const missing = await q(`select s.id,s.from_user,s.to_user,s.post_id,p.offer,p.want from swaps s join posts p on p.id=s.post_id
+    where s.status='completed' and (s.from_user=$1 or s.to_user=$1)
+    and not exists(select 1 from certificates c where c.swap_id=s.id and c.learner=$1)`, [req.user.id]).catch(()=>[]);
+  for (const sw of missing) {
+    const skill = sw.from_user === req.user.id ? sw.offer : sw.want;
+    const teacher = sw.from_user === req.user.id ? sw.to_user : sw.from_user;
+    await q('insert into certificates(swap_id,learner,teacher,skill) values($1,$2,$3,$4) on conflict do nothing', [sw.id, req.user.id, teacher, skill]).catch(()=>{});
+  }
   res.json(await q(`select c.id,c.skill,c.created_at,u.name teacher_name,c.teacher from certificates c join users u on u.id=c.teacher where c.learner=$1 order by c.id desc`, [req.user.id]));
 }));
 
