@@ -34,3 +34,12 @@ create table if not exists reports(
   id serial primary key, reporter int not null references users(id) on delete cascade,
   post_id int references posts(id) on delete cascade, user_id int references users(id) on delete cascade,
   reason text not null, details text default '', status text not null default 'open', created_at timestamptz default now());
+alter table users add column if not exists credits int not null default 1;
+create table if not exists certificates(
+  id serial primary key, swap_id int not null references swaps(id) on delete cascade,
+  learner int not null references users(id) on delete cascade, teacher int not null references users(id) on delete cascade,
+  skill text not null, created_at timestamptz default now(), unique(swap_id, learner));
+create table if not exists match_alerts(
+  id serial primary key, user_id int not null references users(id) on delete cascade,
+  post_id int not null references posts(id) on delete cascade, match_post_id int not null references posts(id) on delete cascade,
+  seen boolean not null default false, created_at timestamptz default now(), unique(user_id, match_post_id));

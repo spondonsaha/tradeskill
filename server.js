@@ -14,13 +14,13 @@ const wrap = f => (req, res) => f(req, res).catch(e => { console.error(e); res.s
 const auth = async (req, res, next) => {
   try {
     const { id } = jwt.verify((req.headers.authorization || '').slice(7), SECRET);
-    const [u] = await q('select id,name,email,role,banned from users where id=$1', [id]);
+    const [u] = await q('select id,name,email,role,banned,credits from users where id=$1', [id]);
     if (!u || u.banned) throw 0; req.user = u; next();
   } catch { res.status(401).json({ error: 'Please log in to continue' }); }
 };
 const admin = (req, res, next) => req.user.role === 'admin' ? next() : res.status(403).json({ error: 'Admins only' });
 const sign = u => jwt.sign({ id: u.id }, SECRET, { expiresIn: '7d' });
-const pub = u => ({ id: u.id, name: u.name, email: u.email, role: u.role });
+const pub = u => ({ id: u.id, name: u.name, email: u.email, role: u.role, credits: u.credits ?? 0 });
 
 const app = express();
 app.use(express.json()); app.use(express.static(path.join(__dirname, 'public')));
@@ -32,7 +32,7 @@ app.post('/api/register', wrap(async (req, res) => {
     return res.status(400).json({ error: 'Enter your name, a valid email and a password of 6+ characters' });
   if ((await q('select 1 from users where email=$1', [email.toLowerCase()])).length)
     return res.status(409).json({ error: 'That email is already registered. Try logging in.' });
-  const [u] = await q('insert into users(name,email,password) values($1,$2,$3) returning *', [name.trim(), email.toLowerCase(), await bcrypt.hash(password, 10)]);
+  const [u] = await q('insert into users(name,email,password,credits) values($1,$2,$3,2) returning *', [name.trim(), email.toLowerCase(), await bcrypt.hash(password, 10)]);
   res.json({ token: sign(u), user: pub(u) });
 }));
 app.post('/api/login', wrap(async (req, res) => {
@@ -65,6 +65,11 @@ app.post('/api/posts', auth, upload.single('image'), wrap(async (req, res) => {
   const [p] = await q('insert into posts(user_id,offer,want,description,level,image) values($1,$2,$3,$4,$5,$6) returning *',
     [req.user.id, offer.trim(), want.trim(), (description || '').trim(), level || 'Beginner', req.file ? await upImg(req.file) : null]);
   res.json(p);
+  const matches = await q(`select id,user_id from posts where id<>$1 and user_id<>$2 and offer ilike '%'||$3||'%' and want ilike '%'||$4||'%'`, [p.id, req.user.id, p.want, p.offer]).catch(()=>[]);
+  for (const m of matches) {
+    await q('insert into match_alerts(user_id,post_id,match_post_id) values($1,$2,$3) on conflict do nothing', [m.user_id, m.id, p.id]).catch(()=>{});
+    await q('insert into match_alerts(user_id,post_id,match_post_id) values($1,$2,$3) on conflict do nothing', [req.user.id, p.id, m.id]).catch(()=>{});
+  }
 }));
 app.delete('/api/posts/:id', auth, wrap(async (req, res) => {
   await q('delete from posts where id=$1 and (user_id=$2 or $3)', [req.params.id, req.user.id, req.user.role === 'admin']);
@@ -132,7 +137,8 @@ app.get('/api/users/:id', wrap(async (req, res) => {
   if (!user) return res.status(404).json({ error: 'Member not found' });
   res.json({ user, blocked: !!(await q('select 1 from blocks where blocker=$1 and blocked=$2', [uid(req), user.id])).length,
     posts: await q('select p.*,u.name,$2::numeric rating,exists(select 1 from saves v where v.post_id=p.id and v.user_id=$3) saved from posts p join users u on u.id=p.user_id where p.user_id=$1 order by p.id desc', [user.id, user.rating, uid(req)]),
-    reviews: await q('select r.rating,r.comment,r.created_at,u.name from reviews r join users u on u.id=r.reviewer where r.reviewee=$1 order by r.id desc', [user.id]) });
+    reviews: await q('select r.rating,r.comment,r.created_at,u.name from reviews r join users u on u.id=r.reviewer where r.reviewee=$1 order by r.id desc', [user.id]),
+    certificates: await q(`select c.id,c.skill,c.created_at,u.name teacher_name,c.teacher from certificates c join users u on u.id=c.teacher where c.learner=$1 order by c.id desc`, [user.id]) });
 }));
 app.post('/api/swaps/:id/complete', auth, wrap(async (req, res) => {
   await q(`update swaps set status='completed' where id=$1 and status='accepted' and (from_user=$2 or to_user=$2)`, [req.params.id, req.user.id]);
@@ -206,6 +212,22 @@ app.get('/api/admin/reports', auth, admin, wrap(async (req, res) => {
 app.patch('/api/admin/reports/:id', auth, admin, wrap(async (req, res) => {
   if (!['resolved', 'dismissed'].includes(req.body.status)) return res.status(400).json({ error: 'Invalid status' });
   await q('update reports set status=$1 where id=$2', [req.body.status, req.params.id]); res.json({ ok: true });
+}));
+
+// ---- alerts, credits, certificates
+app.get('/api/alerts', auth, wrap(async (req, res) => {
+  const rows = await q(`select a.id,a.seen,a.created_at,p.offer my_offer,p.want my_want,m.offer match_offer,m.want match_want,u.name match_name,u.id match_user_id
+    from match_alerts a join posts p on p.id=a.post_id join posts m on m.id=a.match_post_id join users u on u.id=m.user_id
+    where a.user_id=$1 order by a.seen asc, a.id desc limit 30`, [req.user.id]);
+  res.json(rows);
+}));
+app.post('/api/alerts/read', auth, wrap(async (req, res) => { await q('update match_alerts set seen=true where user_id=$1', [req.user.id]); res.json({ ok: true }); }));
+app.post('/api/credits/topup', auth, wrap(async (req, res) => {
+  const [u] = await q('update users set credits=credits+3 where id=$1 returning credits', [req.user.id]);
+  res.json({ credits: u.credits });
+}));
+app.get('/api/certificates', auth, wrap(async (req, res) => {
+  res.json(await q(`select c.id,c.skill,c.created_at,u.name teacher_name,c.teacher from certificates c join users u on u.id=c.teacher where c.learner=$1 order by c.id desc`, [req.user.id]));
 }));
 
 // ---- admin

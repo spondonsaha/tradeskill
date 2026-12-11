@@ -177,3 +177,15 @@ dialog[open]{animation:dlg .38s cubic-bezier(.2,.9,.3,1.2)}dialog[open]::backdro
 #tabs a.on svg{animation:bounce .55s}.tile{transition:transform .3s}.tile:hover{transform:translateY(-4px) rotate(-.6deg)}
 .item{transition:box-shadow .25s,transform .25s}.item:hover{box-shadow:0 14px 30px -18px rgba(13,15,43,.5);transform:translateX(4px)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* credits, alerts, certificates */
+.creditbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 20px;flex-wrap:wrap}
+.creditpill{background:linear-gradient(135deg,#fff7cc,#ffe89a);color:#6a4b00;border:1px solid #f2d36a;padding:10px 16px;border-radius:999px;font-weight:800}
+.certs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:8px 0 22px}
+.cert{background:linear-gradient(135deg,#fffdf4,#f3efe6);border:1px solid #eadfbc;border-radius:18px;padding:10px;box-shadow:0 10px 24px rgba(60,40,10,.06)}
+.cert-in{border:1px dashed #cdb978;border-radius:12px;padding:18px;min-height:170px;display:flex;flex-direction:column;justify-content:space-between;background:radial-gradient(circle at top right,rgba(45,106,79,.08),transparent 40%)}
+.cert small{letter-spacing:.12em;text-transform:uppercase;color:#7a6530;font-weight:700}
+.cert h3{margin:10px 0 8px;font-size:1.5rem;color:#2d3a1f}
+.cert p{color:#4d4a3f}
+.cert-foot{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:16px;font-size:.86rem;color:#6a6558}
+.cert-seal{background:#2d6a4f;color:#fff;padding:6px 10px;border-radius:999px;font-weight:700}
+.item.unseen{border-left:4px solid #2d6a4f;background:#f6fbf8}
