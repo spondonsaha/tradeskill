@@ -95,11 +95,24 @@ app.patch('/api/swaps/:id', auth, wrap(async (req, res) => {
   await q('update swaps set status=$1 where id=$2 and to_user=$3', [req.body.status, req.params.id, req.user.id]);
   res.json({ ok: true });
 }));
-app.get('/api/dashboard', auth, wrap(async (req, res) => res.json((await q(
-  `select (select count(*) from posts where user_id=$1)::int posts,
+app.get('/api/dashboard', auth, wrap(async (req, res) => {
+  try {
+    res.json((await q(
+      `select (select count(*) from posts where user_id=$1)::int posts,
    (select count(*) from swaps where to_user=$1 and status='pending')::int pending,
    (select count(*) from swaps where (to_user=$1 or from_user=$1) and status='accepted')::int active,
-   (select count(*) from messages where receiver=$1 and not read)::int unread`, [req.user.id]))[0])));
+   (select count(*) from messages where receiver=$1 and not read)::int unread,
+   coalesce((select credits from users where id=$1),0)::int credits,
+   (select count(*) from match_alerts where user_id=$1 and not seen)::int alerts,
+   (select count(*) from certificates where learner=$1)::int certificates`, [req.user.id]))[0]);
+  } catch (e) {
+    const [base] = await q(`select (select count(*) from posts where user_id=$1)::int posts,
+   (select count(*) from swaps where to_user=$1 and status='pending')::int pending,
+   (select count(*) from swaps where (to_user=$1 or from_user=$1) and status='accepted')::int active,
+   (select count(*) from messages where receiver=$1 and not read)::int unread`, [req.user.id]);
+    res.json({ ...base, credits: 0, alerts: 0, certificates: 0 });
+  }
+}));
 
 // ---- messages
 app.get('/api/conversations', auth, wrap(async (req, res) => {
@@ -231,7 +244,7 @@ app.get('/api/alerts', auth, wrap(async (req, res) => {
 }));
 app.post('/api/alerts/read', auth, wrap(async (req, res) => { await q('update match_alerts set seen=true where user_id=$1', [req.user.id]); res.json({ ok: true }); }));
 app.post('/api/credits/topup', auth, wrap(async (req, res) => {
-  const [u] = await q('update users set credits=credits+3 where id=$1 returning credits', [req.user.id]);
+  const [u] = await q('update users set credits=coalesce(credits,0)+3 where id=$1 returning credits', [req.user.id]);
   res.json({ credits: u.credits });
 }));
 app.get('/api/certificates', auth, wrap(async (req, res) => {
