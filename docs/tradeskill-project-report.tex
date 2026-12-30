@@ -1,0 +1,898 @@
+% Tradeskill --- Project Report (LaTeX source)
+% Compile with: pdflatex tradeskill-project-report.tex (twice for TOC and references)
+\documentclass[12pt,a4paper,oneside]{report}
+
+\usepackage[a4paper,margin=1in,headheight=14pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,calc,backgrounds}
+\usepackage{chngcntr}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{ink}{HTML}{1B1B1F}
+\definecolor{teal}{HTML}{127C78}
+\definecolor{amber}{HTML}{F2A33A}
+\definecolor{muted}{HTML}{6E6A61}
+\definecolor{paper}{HTML}{FAF7F2}
+\definecolor{line}{HTML}{E8E1D6}
+
+\hypersetup{pdftitle={Tradeskill: A Skill-Swap Platform for Peer Learning and Verifiable Achievement},pdfauthor={[Your Name]}}
+
+\counterwithin{figure}{chapter}
+\counterwithin{table}{chapter}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlist[itemize]{leftmargin=1.4em,itemsep=1pt,topsep=2pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.6em,itemsep=1pt,topsep=2pt,parsep=0pt}
+\renewcommand{\arraystretch}{1.1}
+\captionsetup{font=small,labelfont=bf,labelsep=colon}
+\captionsetup[sub]{font=small,labelfont=bf}
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{3}
+\renewcommand{\bibname}{References}
+\emergencystretch=1.5em
+
+\titleformat{\chapter}[hang]{\normalfont\Large\bfseries\color{ink}}{\thechapter.}{0.6em}{}
+\titlespacing*{\chapter}{0pt}{-4pt}{18pt}
+\titleformat{\section}{\normalfont\large\bfseries\color{ink}}{\thesection}{0.5em}{}
+\titlespacing*{\section}{0pt}{12pt}{4pt}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries\color{ink}}{\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{9pt}{3pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape\color{muted}\leftmark}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\footrulewidth}{0pt}
+\renewcommand{\chaptermark}[1]{\markboth{Chapter \thechapter. #1}{}}
+
+\tikzset{
+  box/.style={draw=ink!40,rounded corners=4pt,align=center,inner sep=5pt,font=\scriptsize,fill=white},
+  ent/.style={draw=ink!45,rounded corners=3pt,align=left,inner sep=3pt,font=\scriptsize,fill=white},
+  svc/.style={box,fill=teal!8,draw=teal!55},
+  data/.style={box,fill=amber!12,draw=amber!70},
+  ext/.style={box,fill=ink!5,draw=ink!35},
+  rel/.style={-{Latex[length=1.7mm]},draw=ink!55,thin},
+  flow/.style={-{Latex[length=1.8mm]},draw=teal!75,thick},
+  act/.style={draw=ink!45,rounded corners=9pt,align=center,inner sep=3pt,font=\scriptsize,fill=white,text width=3.9cm,minimum height=0.78cm},
+  dec/.style={draw=amber!75!black,diamond,aspect=2,align=center,inner sep=1.5pt,font=\tiny,fill=amber!15,text width=1.15cm},
+  final/.style={draw=ink,thick,circle,minimum size=5mm,inner sep=0pt,path picture={\fill[ink] (path picture bounding box.center) circle (1.4mm);}},
+  fl/.style={-{Latex[length=1.7mm]},draw=ink!65},
+  note/.style={draw=teal!45,dashed,rounded corners=3pt,fill=teal!5,font=\tiny,align=left,inner sep=3pt,text width=3.9cm},
+  uc/.style={draw,ellipse,align=center,text width=2.2cm,inner sep=2pt,font=\scriptsize,minimum height=0.62cm},
+  ucv/.style={uc,draw=teal!60,fill=teal!7},
+  ucm/.style={uc,draw=amber!85!black,fill=amber!12},
+  ucs/.style={uc,draw=amber!85!black,fill=amber!25},
+  uca/.style={uc,draw=ink!45,fill=ink!6},
+  ucl/.style={-{Latex[length=1.6mm]},draw=ink!55,dashed},
+  assoc/.style={draw=ink!45}
+}
+\newcommand{\umlactor}[3]{%
+  \begin{scope}[shift={(#1,#2)}]
+    \draw[thick,ink] (0,0.55) circle (0.12);
+    \draw[thick,ink] (0,0.43) -- (0,0.02);
+    \draw[thick,ink] (-0.26,0.26) -- (0.26,0.26);
+    \draw[thick,ink] (-0.2,-0.38) -- (0,0.02) -- (0.2,-0.38);
+    \node[font=\scriptsize,align=center,text width=1.7cm] at (0,-0.62) {#3};
+  \end{scope}}
+\newcommand{\shot}[1]{%
+  \fbox{\parbox[c][4.2cm][c]{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\centering\color{muted}\small [Screenshot placeholder]\\[2pt]\footnotesize #1}}}
+
+\begin{document}
+
+\pagenumbering{roman}
+\begin{titlepage}
+\centering
+{\large [University]\par}
+{\large [Department]\par}
+\vspace{1.6cm}
+{\Large\bfseries A Project Report on\par}
+\vspace{0.6cm}
+{\LARGE\bfseries Tradeskill: A Skill-Swap Platform for Peer Learning and Verifiable Achievement\par}
+\vspace{1.4cm}
+{\large Submitted by\par}
+\vspace{0.3cm}
+{\large [Your Name]\par}
+ID: [Student ID]\par
+{\small [Team members, or delete]\par}
+\vfill
+{\large Supervised by\par}
+\vspace{0.2cm}
+{\large [Supervisor Name]\par}
+[Designation]\par
+\vfill
+{\large Session:\par}
+[Session / Year]\par
+\vspace{0.3cm}
+{\large [Submission Date]\par}
+\end{titlepage}
+
+\chapter*{Declaration}
+\addcontentsline{toc}{chapter}{Declaration}
+I declare that this report, titled ``Tradeskill: A Skill-Swap Platform for Peer Learning and Verifiable Achievement'', describes work carried out as part of the requirements of the [Department] of [University]. Material taken from other sources is acknowledged and cited. This report has not been submitted, in whole or in part, for any other degree or award.
+\vspace{1.4cm}
+
+\begin{flushleft}
+[Your Name]\\
+ID: [Student ID]\\
+Date:
+\end{flushleft}
+
+\chapter*{Approval}
+\addcontentsline{toc}{chapter}{Approval}
+The project report titled ``Tradeskill: A Skill-Swap Platform for Peer Learning and Verifiable Achievement'', submitted by [Your Name] (ID: [Student ID]), has been accepted in partial fulfilment of the requirements of the [Department] of [University].
+\vspace{1.6cm}
+
+\begin{flushleft}
+[Supervisor Name]\\
+{}[Designation] (Supervisor)\\[1.2cm]
+[Examiner Name]\\
+{}[Designation] (Examiner)\\[1.2cm]
+[Head of Department]\\
+{}[Department]
+\end{flushleft}
+
+\chapter*{Acknowledgment}
+\addcontentsline{toc}{chapter}{Acknowledgment}
+The author sincerely thanks [Supervisor Name], [Designation], for guiding this project and commenting on the work as it developed. The faculty members of the [Department] of [University] gave their support, and family and friends offered steady encouragement. Tradeskill also depends on open-source software, among it Node.js, Express, PostgreSQL, pg, bcryptjs, jsonwebtoken, multer and Cloudinary, together with the Fraunces and Inter typefaces. The author is grateful to the people who maintain these projects.
+\vspace{1.2cm}
+
+\begin{flushleft}
+[Your Name]
+\end{flushleft}
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+People often know a skill that someone nearby wants to learn, and want to learn something that someone else can already do. Formal courses cost money and online marketplaces usually turn this exchange into a paid transaction. Tradeskill is a browser-based skill-swap community in which a member posts a two-sided offer, ``I can teach'' and ``I want to learn'', discovers complementary members, proposes a swap, chats, completes it, and earns a shareable digital certificate. A separate administrator role looks after reports, members and moderation.
+The system is implemented as a single-page web client written in plain HTML, CSS and JavaScript, backed by one Express API deployed as a Vercel serverless function and a PostgreSQL database on Neon. Authentication uses bcrypt password hashing and seven-day JSON Web Tokens. Images are uploaded through multer to Cloudinary. The database schema has eleven tables with foreign keys, unique constraints and cascading deletes; the server maintains credits, rule-based smart-match alerts, reviews and certificates, while the browser provides the warm split-card interface together with a motion and hover layer that honours reduced-motion settings.
+The report records the design of the finished system and its verification. No automated test suite or load test exists in the repository; verification therefore rested on syntax checks, schema and code inspection, and manual walkthroughs of the flows. The assessment is candid: the core lifecycle is complete, but the credit economy is not enforced on the server, matching is a simple substring rule, and several security hardening steps remain for future work.
+\vspace{0.5cm}
+
+\noindent\textbf{Keywords:} skill exchange, peer learning, barter platform, micro-credentials, smart matching, JWT authentication, serverless web application
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+\clearpage
+\pagenumbering{arabic}
+
+\chapter{Introduction}
+This chapter explains the problem behind Tradeskill, sets out the objectives and scope of the project, and describes how the report is arranged.
+
+\section{Background and Motivation}
+Many people possess practical skills, from playing an instrument and cooking to programming and speaking a language, that are valuable to others. Access to formal instruction is often limited by price and time, while people who want to learn usually have something to offer in return. Time-banking and community-currency schemes long ago showed that exchange need not be mediated by money: members earn credit for giving an hour and spend it on receiving one \cite{cahn2000,collom2012}. Peer-learning theory makes a related point, namely that knowledge is distributed across a community and is built by participation and exchange rather than delivered in one direction \cite{siemens2005}.
+Commercial skill platforms have made lessons easy to find, but they generally operate as paid marketplaces: a teacher is paid for a session and the learner pays, so the reciprocal, non-monetary character of a skill swap is lost. Digital credential standards such as Open Badges show how an achievement can be recorded in a portable, verifiable form \cite{imsbadges}, yet they describe the badge rather than the exchange that earned it. Tradeskill was built to bring these strands together in one lightweight web application: a two-sided post, complementary matching, a complete swap workflow, a credit token and a certificate earned by completing a real swap. No desktop software is required, and images are stored on a managed service rather than on the serverless runtime.
+
+\section{Problem Statement}
+Consider an individual who wants to learn a new skill without paying for a course and is willing to teach something in return. Existing tools leave gaps. Social-media groups are unstructured and hard to search; tutoring marketplaces are paid; time banks track hours but rarely help members find a complementary partner or issue recognised proof of learning. This creates four requirements that have to be met together:
+\begin{enumerate}
+  \item a member must be able to describe an offer and a request in one post, with a clear visual distinction between what they teach and what they want to learn;
+  \item the system must help members find each other, propose a swap, communicate, agree on lessons and record completion;
+  \item completing a swap should grant a recognition signal, in the form of credits and a shareable certificate, plus a trustworthy review; and
+  \item weak or abusive behaviour must be controllable through saving, blocking, reporting and an administrator console, while accounts and data remain protected.
+\end{enumerate}
+
+\section{Objectives}
+Table \ref{tab:objectives} lists the objectives of the project. Chapter \ref{ch:results} returns to each one and judges how far it was met.
+
+\begin{table}[htbp]
+\centering
+\caption{Project objectives}
+\label{tab:objectives}
+\small
+\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}X@{}}
+\toprule
+ID & Objective\\
+\midrule
+O1 & Provide member accounts with public profiles, one member role and a separate administrator role.\\
+O2 & Support creating, editing, deleting, image-uploading and searching two-sided skill posts.\\
+O3 & Manage the full swap lifecycle: propose, accept or decline, chat, complete, and award credits and certificates.\\
+O4 & Detect complementary posts and surface rule-based smart-match alerts to members.\\
+O5 & Provide safety controls (wishlist, blocking, reporting) and an administrator console.\\
+O6 & Deliver a responsive, accessible and animated interface and verify the system.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Scope and Limitations}
+Tradeskill is a web application for non-monetary skill exchange. Around the swap itself it provides accounts and public profiles, skill posts with cover images, search, wishlists, swap requests, private messaging, credits, smart-match alerts, certificates with LinkedIn sharing, reviews, blocking, reporting and an administrator panel.
+Its limits should be stated plainly. Lessons themselves happen outside the platform; Tradeskill offers chat and scheduling by agreement, not video teaching or calendars. Matching is a substring rule over offer and want text, so semantically similar posts can be missed and unrelated posts can match. The credit economy is partly presentational: new members receive two credits, completing a swap grants one to each participant, and a top-up button adds three, but the server neither checks nor deducts credits when a swap is proposed. Messages are refreshed by polling every four seconds rather than pushed in real time. There is no email or push notification, no automated test suite, no rate limiting and no load testing. Certificates are issued by the application database rather than through an Open Badges-compatible service.
+
+\section{Report Organization}
+Related work is reviewed in Chapter \ref{ch:lit}, and the research methodology follows in Chapter \ref{ch:method}. Chapter \ref{ch:design} presents the system design, including the use-case, activity, sequence and entity-relationship diagrams. Results are reported and discussed in Chapter \ref{ch:results}, before Chapter \ref{ch:conclusion} closes the report. Installation steps and the full table list are given in Appendix \ref{app:install}.
+
+\chapter{Literature Review}
+\label{ch:lit}
+This chapter looks at the ideas and comparable systems behind Tradeskill, compares them with the finished platform and identifies the gap the project tries to fill.
+
+\section{Background Techniques}
+Four techniques underpin the project. The first is reciprocal exchange without money. Time banking, described by Cahn \cite{cahn2000}, treats one hour given as one hour earned, and later empirical work studied how such schemes motivate participation and sustain community \cite{collom2012}. The second is the view of learning as participation in a network of people and resources, which connectivism articulates for the digital age \cite{siemens2005}. The third is the portable credential: Open Badges defines a standard structure for describing an achievement and its issuer so that it can be displayed and verified outside the issuing site \cite{imsbadges}. The fourth is the web-application security model used to protect accounts and data, including JSON Web Tokens \cite{rfc7519} and the bcrypt password scheme \cite{provos1999}, supplemented by database constraints and parameterised SQL \cite{pgdocs}. Commercial reference points were Skillshare for online skill classes \cite{skillshare} and Preply for one-to-one tutoring \cite{preply}.
+
+\section{Related Work}
+\subsection{Time Banking}
+Cahn's account of time dollars \cite{cahn2000} is both a practical scheme and a social argument: people help each other, earn time credits for the help they give and spend them on help they need. Collom, Lasker and Kyriacou examined community currencies and time banks in the United States and studied who takes part and what they gain \cite{collom2012}. \emph{Strengths}: the model needs no money, values every skill equally and can build local ties. \emph{Weaknesses}: coordination is often manual, matching is by directory or notice board, and the credit itself does not describe what was learned or certify completion. A time bank also does not typically offer a public profile, search, chat, reviews or moderation in one integrated web application.
+
+\subsection{Connectivism and Peer Learning}
+Siemens argues that learning in a digital environment happens through connections between people, information sources and communities, and that the capacity to know where knowledge resides matters as much as possessing it \cite{siemens2005}. \emph{Strengths}: the theory fits a platform where every member is both teacher and learner and where a post is an offer to enter a relationship rather than a product listing. \emph{Weaknesses}: it is a learning theory, not a design specification; it says little about swap states, verification, certificates, safety or database access control, and it does not evaluate a concrete platform.
+
+\subsection{Commercial Skill Marketplaces}
+Skillshare offers subscription-based online classes \cite{skillshare}, and Preply connects learners with paid tutors for one-to-one lessons \cite{preply}. \emph{Strengths}: both offer large catalogues, scheduling, payments, reviews and quality signals, and they have solved discoverability at scale. \emph{Weaknesses}: the exchange is paid, so a member with a useful skill but little money cannot participate as an equal; the relationship is buyer--seller rather than reciprocal; and neither model produces a certificate for a completed two-sided skill swap. Their heavy feature set is also far beyond what an individual instructor or small community can host.
+
+\subsection{Open Badges and Shareable Credentials}
+Open Badges 2.0 specifies how an issuer describes an achievement, the earner, the criteria and evidence so that a badge can be verified across platforms \cite{imsbadges}. \emph{Strengths}: it gives a precise, portable and machine-readable notion of recognition, with strong properties for verifiability. \emph{Weaknesses}: the standard defines the container, not the learning activity that produces it; a badge does not by itself help a person find a partner, converse, complete a swap or review the experience. Tradeskill's certificate follows the simpler idea of a public shareable page and links it to completed swaps, but does not implement the full standard.
+
+\subsection{Authentication and Password Storage}
+JSON Web Tokens provide a compact signed assertion of identity that a stateless server can verify without a session store \cite{rfc7519}. Bcrypt remains a widely recommended adaptive password-hashing scheme because its cost can be tuned against hardware \cite{provos1999,owasp}. \emph{Strengths}: both fit a serverless deployment in which no server-side session memory is assumed. \emph{Weaknesses}: a stateless token cannot be revoked before expiry unless additional state is kept, and storing a token in browser storage exposes it to cross-site scripting despite careful output escaping.
+
+\section{Comparison}
+Table \ref{tab:comparison} sets the reviewed approaches beside Tradeskill. A dash means that the source consulted does not describe the feature as part of the work.
+
+\begin{table}[htbp]
+\centering
+\caption{Comparison of related approaches with Tradeskill}
+\label{tab:comparison}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.2cm} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.1cm}@{}}
+\toprule
+Approach & Main mechanism & Cost to learner & Matching and exchange & Recognition and safety\\
+\midrule
+Time banks \cite{cahn2000,collom2012} & Reciprocal time credits & Non-monetary & Manual coordination; notice board & Community trust; no swap certificate\\
+Skillshare \cite{skillshare} & Subscription classes & Subscription fee & Catalogue search; one-way teaching & Reviews; no two-sided swap proof\\
+Preply \cite{preply} & Paid one-to-one tutoring & Hourly fee & Tutor search; one-way teaching & Reviews; tutor-managed progress\\
+Open Badges \cite{imsbadges} & Portable credential standard & Free & Not applicable & Standard-based verifiable badge\\
+Tradeskill & Two-sided skill swap with credits & No money (credits) & Rule-based complementary alerts; swap lifecycle & Public certificate, reviews, saves, blocks and reports\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Research Gap}
+The reviewed approaches either provide reciprocal exchange without discovery and verification, or provide polished discovery, payment and reviews while making exchange a paid service. Open Badges gives a standard for the credential but not the activity that earns it, and the authentication literature secures accounts without addressing the social workflow.
+Tradeskill occupies the space between these: a lightweight, deployable web platform that combines two-sided posts, complementary matching, a complete swap state machine, messaging, credits, public certificates, reviews and moderation in one place. The trade-off is explicit: matching is textual and rule-based rather than semantic, teaching happens outside the site, and recognition is a simple verifiable page rather than a standards-compliant badge. The contribution is the integration of these pieces for non-monetary peer learning, not a new matching or credential algorithm.
+
+\chapter{Research Methodology}
+\label{ch:method}
+This chapter explains how Tradeskill was developed, how matching, credits and certificates are defined, how security was approached and how the work was verified.
+
+\section{Development Approach}
+Development was incremental and feature-driven. A working core, covering accounts, posts, swaps and messages, was extended in successive feature branches: ``credits, match alerts and certificates'', a warm amber/teal redesign, a motion and hover interaction layer, and a technical manual. A performance branch introducing indexes and batching was prepared and then removed before merge, so those optimisations are not part of the reported system. Work was committed to Git and deployed on Vercel, with preview deployments per branch and production from the main branch.
+The database schema is kept as a single idempotent file. Tables are created with \texttt{create table if not exists}, and later fields are added with \texttt{alter table ... add column if not exists}, executed on first request by the server's \texttt{init()} routine. The Express application is a single module rather than a layered framework, and the client is a dependency-free single-page application with a hash router and no build step. This kept the deliverable small and directly editable, at the cost of a long server file and a large client script.
+
+\section{Requirement Gathering}
+No separate requirements specification existed before implementation; the requirements were reconstructed from the finished system, its README and the source. Taken together, members need registration and login, editable profiles, posts with an image and level, search, a wishlist, swap requests with accept and decline, chat, reviews after completion, credits, smart-match alerts, certificates that can be shared on LinkedIn, blocking and reporting. Administrators need statistics, a member directory, suspension and restoration of non-administrators, a report queue and post removal. Non-functional expectations were that the site work on phones and desktops, respect reduced-motion preferences, keep secrets on the server and use no desktop installation.
+
+\section{Technology Choice}
+Table \ref{tab:tools} pairs a static browser application with a serverless API and a managed database. No application server of the project's own is needed in production.
+
+\begin{table}[htbp]
+\centering
+\caption{Tools, versions and reasons}
+\label{tab:tools}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.5cm} >{\raggedright\arraybackslash}p{2.7cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+Tool & Version & Reason for use\\
+\midrule
+Node.js & 18 or newer & Runtime for local server and Vercel functions\\
+Express & 4.19 & HTTP routing, static files and middleware\\
+PostgreSQL (Neon) and pg & 8.12 driver & Relational integrity, unique constraints, managed serverless database\\
+bcryptjs & 2.4 & Adaptive password hashing without native build steps\\
+jsonwebtoken & 9.0 & Signed seven-day session tokens\\
+multer & 1.4 & Multipart upload with memory storage and a 5 MB limit\\
+cloudinary & 2.11 & Image storage and delivery outside the serverless runtime\\
+Vanilla HTML, CSS, JavaScript & -- & Zero-build single-page client with a hash router\\
+Vercel & -- & Static hosting and serverless deployment from Git\\
+TikZ and LaTeX & -- & Diagrams and this report\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Matching and Alert Methodology}
+Smart matching is deterministic and textual. When a member creates a post $A$ with offer $o_A$ and request $w_A$, the server selects existing posts $B$ such that $B$'s offer contains $w_A$ and $B$'s request contains $o_A$, both case-insensitively using SQL \texttt{ILIKE} with wildcards. The new post and the member's own posts are excluded. For every match, two alert rows are inserted, one for each direction, with \texttt{on conflict do nothing} using the unique key on (user, matched post). Separately, the matches endpoint joins the caller's posts against other members' posts with the same complementary rule, applying block and ban filters and returning at most six distinct posts.
+The choice was deliberate: substring matching needs no model, no training data and no external service, and it is easy to explain to a member. Its weakness is precision. ``Guitar'' matches ``Spanish guitar'', and a want of ``Python'' matches a post offering ``Python and data analysis'' as intended, but synonyms and related skills are missed. Matching is therefore a discovery aid, not a recommendation engine.
+
+\section{Credits, Certificates and Reviews Method}
+Credits are stored as an integer on each user row. Registration inserts two credits; completing a swap adds one credit to each participant, but only on the first transition to completed and only if certificate rows were actually created; the top-up endpoint adds three, with no payment or limit. The interface describes proposing a swap as costing one credit, yet the propose endpoint neither checks the balance nor deducts it. This inconsistency is recorded as a limitation rather than a feature.
+When an accepted swap is completed, the server reads the post's offer and want and inserts two certificates: the initiator (the post owner's counterpart who proposed) is recorded as learner of the offered skill taught by the recipient, and the recipient is recorded as learner of the requested skill taught by the initiator. Unique constraints on (swap, learner) make this idempotent. A backfill step on the certificate listing endpoint issues any missing certificates for completed swaps. Reviews are accepted only from participants of a completed swap, are rated from 1 to 5 and are unique per reviewer per swap. Table \ref{tab:states} summarizes the swap rules.
+
+\begin{table}[htbp]
+\centering
+\caption{Swap states and transition rules}
+\label{tab:states}
+\small
+\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}p{2.2cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+State & Set by & Allowed from & Effect\\
+\midrule
+pending & Proposer & -- & Swap row inserted; starter chat message created\\
+accepted & Recipient & pending & Swap becomes active; completion becomes available to both\\
+declined & Recipient & pending & Swap closed; cannot be proposed again for the same post\\
+completed & Either participant & accepted & Two certificates inserted; one credit added to each participant\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Security and Privacy Methodology}
+Because the browser is under the member's control, the server and database were treated as the security boundary. Passwords are hashed with bcrypt at cost 10 and never returned. Tokens are signed with HMAC and expire after seven days; the authentication middleware verifies the token, reloads the user from the database on every request and rejects banned accounts. Authorisation is enforced in SQL predicates: owners can modify their own posts, recipients alone can accept or decline requests, participants alone can complete a swap and review it, and administrative routes require the administrator role. All queries are parameterised. Uploads accept only \texttt{image/*} up to 5 MB in memory and are streamed to Cloudinary; the profile website accepts only http or https URLs. Blocks hide posts, profiles and messages symmetrically, and suspended accounts are excluded from listings.
+For privacy, public profiles show bio, headline, location, languages, availability and website but not email or credits; certificate pages expose only the skill, names and issue date. The limitations are equally clear and are discussed in Chapter \ref{ch:results}: a fallback JWT secret and fallback administrator password exist if environment variables are missing, the token is kept in browser storage, no rate limiting protects login or top-up, the certificate identifier is sequential and public, and there is no content security policy.
+
+\section{Testing Methodology}
+Verification worked at several levels, though without automation. Static syntax checks with \texttt{node --check} guarded both server and client files after edits. The schema, constraints, route inventory, authentication paths and state transitions were inspected against the intended rules. Flows were exercised manually in the browser during development, with a designed walkthrough covering registration, posting, matching, proposing, accepting, completing, certificate generation, review, saving, blocking, reporting and administration. The LaTeX documentation was compiled to check that figures and references resolve. What is missing is explicit in the repository: there is no test script, no unit or integration test, no continuous-integration configuration and no load test. Chapter \ref{ch:results} reports these results without exaggerating their strength.
+
+\chapter{System Design}
+\label{ch:design}
+This chapter describes the design of Tradeskill as it stands in the source code, from overall structure to data, matching, security and interface.
+
+\section{Architecture Overview}
+Tradeskill has three runtime layers, shown in Figure \ref{fig:arch}. The browser holds the single-page application: HTML shell, stylesheet, client script and the motion layer. Vercel serves those static assets through its edge network and routes API calls to an Express application packaged as a serverless function; the same application serves static files and listens on a port during local development. The API talks SQL to a pooled Neon PostgreSQL database over TLS and uploads cover images to Cloudinary. LinkedIn is not called by the server; the browser simply opens prepared share and add-to-profile URLs in a new tab.
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[node distance=8mm and 10mm]
+  \node[box,fill=teal!10,draw=teal!60,minimum width=6.2cm] (client) {\textbf{Web Client (SPA)}\\[1pt]\texttt{index.html} + \texttt{app.js} + \texttt{style.css}\\ Hash router, API client, motion layer};
+  \node[ext] (linkedin) [left=26mm of client] {LinkedIn\\share / add-to-profile URLs};
+  \node[box,fill=ink!5] (edge) [below left=12mm and 4mm of client] {Vercel Edge\\static assets\\(cached, compressed)};
+  \node[svc,minimum width=5.2cm] (api) [below right=12mm and 4mm of client] {\textbf{API Server (Express)}\\\texttt{server.js} serverless function\\auth, posts, swaps, messages, admin};
+  \node[data] (db) [below=16mm of api] {\textbf{Neon PostgreSQL}\\schema auto-initialised\\pooled, TLS};
+  \node[ext] (cloud) [right=22mm of api] {\textbf{Cloudinary}\\image uploads\\(\texttt{tradeskill/} folder)};
+
+  \draw[flow] (client.west) -- node[above,font=\scriptsize,align=center]{share link\\(new tab)} (linkedin.east);
+  \draw[flow] (client.south west) -- node[above,font=\scriptsize,align=center]{HTTPS\\GET assets} (edge.north);
+  \draw[flow] (client.south) -- node[above,font=\scriptsize,align=center]{HTTPS /api/*\\JSON + multipart} (api.north);
+  \draw[flow] (api) -- node[right,font=\scriptsize]{SQL (pg Pool)} (db);
+  \draw[flow] (api) -- node[above,font=\scriptsize,align=center]{upload image\\(<= 5 MB)} (cloud);
+\end{tikzpicture}}
+\caption{System architecture.}
+\label{fig:arch}
+\end{figure}
+
+\section{Roles and Permission Model}
+There are two account roles, \texttt{user} and \texttt{admin}. ``Teacher'' and ``learner'' are not account types; they describe a member's position in a particular swap. Visitors are unauthenticated browsers. Table \ref{tab:roles} sets out what each can do.
+
+\begin{table}[htbp]
+\centering
+\caption{Roles and permissions}
+\label{tab:roles}
+\small
+\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Role & Permissions\\
+\midrule
+Visitor & Register or log in; browse and search posts; view public profiles, reviews, skills and public certificates.\\
+Member & Everything a visitor can do, plus posting, editing and deleting own skills; saving skills; proposing swaps; accepting or declining received requests; marking accepted swaps complete; chatting; reviewing completed swaps; editing own profile; viewing alerts and credits; topping up credits; generating and sharing certificates; blocking members; reporting posts or members.\\
+Administrator & Everything a member can do, plus viewing platform statistics, listing members, suspending or restoring non-administrator accounts, reading and resolving or dismissing reports, and removing any post.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Use Cases}
+The actors and their use cases appear in Figure \ref{fig:usecase}. A short description of every use case is given in Table \ref{tab:usecases}.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.97\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize]
+  \draw[ink!40,dashed,rounded corners=6pt] (-6.2,4.2) rectangle (6.2,-6.5);
+  \node[font=\small\bfseries,color=teal] at (0,3.92) {Tradeskill system};
+
+  \umlactor{-7.6}{3.4}{Visitor}
+  \umlactor{-7.6}{-2.8}{Member}
+  \umlactor{7.6}{-1.0}{Admin}
+
+  \node[ucv] (A1) at (-4.4,3.5) {Register / log in};
+  \node[ucv] (A2) at (-4.4,2.5) {Browse / search skills};
+  \node[ucv] (A3) at (-4.4,1.5) {View profile and reviews};
+
+  \node[ucm] (B1) at (0,2.6) {Save skill};
+  \node[ucm] (B2) at (0,1.4) {Post / edit skill};
+  \node[ucm] (B3) at (0,0.2) {Propose swap};
+  \node[ucm] (B4) at (0,-1.0) {Chat with member};
+  \node[ucm] (B5) at (0,-2.2) {Accept / decline request};
+  \node[ucm] (B6) at (0,-3.4) {Complete swap};
+  \node[ucm] (B7) at (0,-4.6) {Leave review};
+  \node[ucm] (B8) at (0,-5.8) {Report / block member};
+
+  \node[ucs] (C1) at (4.4,-3.4) {Issue certificate and credits};
+  \node[uca] (C2) at (4.4,1.5) {View admin statistics};
+  \node[uca] (C3) at (4.4,0.3) {Manage reports};
+  \node[uca] (C4) at (4.4,-0.9) {Moderate members};
+  \node[uca] (C5) at (4.4,-2.1) {Remove posts};
+
+  \draw[assoc] (-7.3,3.4) -- (A1.west);
+  \draw[assoc] (-7.3,3.4) -- (A2.west);
+  \draw[assoc] (-7.3,3.4) -- (A3.west);
+  \draw[assoc] (-7.3,-2.8) -- (A2.west);
+  \draw[assoc] (-7.3,-2.8) -- (B1.west);
+  \draw[assoc] (-7.3,-2.8) -- (B2.west);
+  \draw[assoc] (-7.3,-2.8) -- (B3.west);
+  \draw[assoc] (-7.3,-2.8) -- (B4.west);
+  \draw[assoc] (-7.3,-2.8) -- (B5.west);
+  \draw[assoc] (-7.3,-2.8) -- (B6.west);
+  \draw[assoc] (-7.3,-2.8) -- (B7.west);
+  \draw[assoc] (-7.3,-2.8) -- (B8.west);
+  \draw[assoc] (7.3,-1.0) -- (C2.east);
+  \draw[assoc] (7.3,-1.0) -- (C3.east);
+  \draw[assoc] (7.3,-1.0) -- (C4.east);
+  \draw[assoc] (7.3,-1.0) -- (C5.east);
+
+  \draw[ucl] (B1.west) -- node[above,font=\tiny]{extend} (A2.east);
+  \draw[ucl] (B7.north) -- node[right,font=\tiny]{extend} (B6.south);
+  \draw[ucl] (B6.east) -- node[above,font=\tiny]{include} (C1.west);
+\end{tikzpicture}}
+\caption{Use case diagram.}
+\label{fig:usecase}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Use case descriptions}
+\label{tab:usecases}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}p{2.2cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+ID & Actor & Description and main condition\\
+\midrule
+UC1 & Visitor / Member & Create an account or sign in with email and password; suspended accounts are refused\\
+UC2 & Visitor & Search and filter posts by offer, request or description; banned and blocked members are hidden\\
+UC3 & Visitor & Inspect a member's profile, skills, reviews and earned certificates\\
+UC4 & Member & Create, edit or delete a skill post with cover image, description and level; ownership or admin is required\\
+UC5 & Member & Save or unsave a post to a personal wishlist\\
+UC6 & Member & Propose a swap on another member's post; self-swaps and blocked pairs are refused; a starter message is created\\
+UC7 & Member & Exchange private messages in a conversation; blocked pairs cannot send\\
+UC8 & Recipient & Accept or decline a received pending swap request\\
+UC9 & Participant & Mark an accepted swap complete; two certificates are issued and one credit is added to each participant\\
+UC10 & Participant & Leave one 1--5 rating with an optional comment after a completed swap\\
+UC11 & Member & Report a post or member, or block and unblock a member\\
+UC12 & Administrator & View statistics; inspect reports and resolve or dismiss them; suspend or restore members; remove posts\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Swap Activity Flow}
+Figure \ref{fig:activity} follows the exchange across three swimlanes: the initiator, the recipient and the system. Two decisions shape the path. First, the server rejects a proposal when the post no longer exists, the member tries to swap with their own post, or a block exists in either direction. Second, the recipient accepts or declines; a declined request reaches a terminal state, while an accepted one lets either participant mark the swap complete. Completion, certificate issuance and credits all occur inside the server transaction. Chat opens as soon as the swap row is created because the server inserts a starter message.
+
+\begin{figure}[p]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize]
+  \fill[paper!70] (0,0) rectangle (15.0,-16.7);
+  \draw[line] (0,0) rectangle (15.0,-16.7);
+  \draw[line] (5.0,-0.62) -- (5.0,-16.7);
+  \draw[line] (10.0,-0.62) -- (10.0,-16.7);
+  \fill[teal!9] (0,0) rectangle (15.0,-0.62);
+  \draw[line] (0,-0.62) -- (15.0,-0.62);
+  \node[font=\scriptsize\bfseries,color=teal] at (2.5,-0.31) {Initiator (Member A)};
+  \node[font=\scriptsize\bfseries,color=teal] at (7.5,-0.31) {Recipient (Member B)};
+  \node[font=\scriptsize\bfseries,color=teal] at (12.5,-0.31) {System (API + database)};
+
+  \node[draw=ink,circle,fill=ink,inner sep=0pt,minimum size=4.5mm] (start) at (2.5,-1.05) {};
+  \node[act] (I1) at (2.5,-2.1) {Open dashboard or browse skills};
+  \node[act] (I2) at (2.5,-3.25) {Choose a post and press Propose swap};
+  \node[act] (S1) at (12.5,-4.4) {Check post exists, not self, no block};
+  \node[dec] (D1) at (12.5,-5.7) {self or\\blocked?};
+  \node[act] (S2) at (12.5,-7.15) {Create swap (pending) and starter message; notify recipient};
+  \node[note] (note) at (2.5,-6.2) {Precondition: both members are signed in. Chat opens from the moment the swap is created.};
+  \node[act] (R1) at (7.5,-8.35) {Open dashboard and view pending request};
+  \node[dec] (D2) at (7.5,-9.7) {Accept\\request?};
+  \node[final] (F1) at (12.5,-9.7) {};
+  \node[act] (S4) at (12.5,-11.05) {Set status = accepted};
+  \node[act,text width=8.4cm] (wide) at (5.0,-12.35) {Either member opens the dashboard and presses Mark complete};
+  \node[act] (S5) at (12.5,-12.35) {Set completed; issue 2 certificates; add +1 credit each};
+  \node[act] (R2) at (7.5,-13.6) {See certificates; share or add to LinkedIn};
+  \node[act] (R3) at (7.5,-14.85) {Leave a review, 1 to 5 (optional)};
+  \node[final] (F2) at (7.5,-16.15) {};
+
+  \draw[fl] (start) -- (I1);
+  \draw[fl] (I1) -- (I2);
+  \draw[fl] (I2) -- (S1);
+  \draw[fl] (S1) -- (D1);
+  \draw[fl] (D1) -- node[right,font=\tiny]{No} (S2);
+  \draw[fl] (D1.west) -- node[above,font=\tiny,align=center]{Yes:\\error toast} ++(-2.9,0) |- (I2.east);
+  \draw[fl] (S2) -- (R1);
+  \draw[fl] (R1) -- (D2);
+  \draw[fl] (D2.east) -- node[above,font=\tiny]{decline: status = declined} (F1.west);
+  \draw[fl] (D2.south) -- (7.5,-10.45);
+  \draw[fl] (7.5,-10.45) -| node[pos=0.85,above,font=\tiny]{accept} (S4.north);
+  \draw[fl] (S4.south) -- (12.5,-11.75) -| (wide.north);
+  \draw[fl] (wide.east) -- (S5.west);
+  \draw[fl] (S5) -- (R2);
+  \draw[fl] (R2) -- (R3);
+  \draw[fl] (R3) -- node[right,font=\tiny]{submit review} (F2);
+  \draw[dashed,teal!55] (note.east) -- (S2.west);
+\end{tikzpicture}}
+\caption{Activity diagram: proposing, accepting, completing and reviewing a skill swap.}
+\label{fig:activity}
+\end{figure}
+
+\section{Sequence from Proposal to Certificate}
+The calls between the main screens and the database are traced in Figure \ref{fig:seq}. The diagram shows the normal path; the declined branch ends after the status update and the repeat-completion branch returns success without new certificates or credits.
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize]
+  \foreach \x/\n in {0/Initiator,3.7/Recipient,7.6/API,10.9/DB}{
+    \node[draw,rounded corners=2pt,fill=white,inner sep=3pt,font=\scriptsize\bfseries] at (\x,0) {\n};
+    \draw[dashed,ink!30] (\x,-0.35) -- (\x,-11.2);}
+
+  \draw[flow] (0,-1.0) -- node[midway,above,fill=white,inner sep=1pt]{POST /api/swaps \{post\_id\}} (7.6,-1.0);
+  \draw[flow] (7.6,-1.9) -- node[midway,above,fill=white,inner sep=1pt]{INSERT swap (pending)} (10.9,-1.9);
+  \draw[flow] (7.6,-2.8) -- node[midway,above,fill=white,inner sep=1pt]{INSERT starter message} (10.9,-2.8);
+  \draw[flow] (7.6,-3.7) -- node[midway,above,fill=white,inner sep=1pt]{\{to: recipient\}} (0,-3.7);
+  \draw[flow] (3.7,-4.6) -- node[midway,above,fill=white,inner sep=1pt]{PATCH status=accepted} (7.6,-4.6);
+  \draw[flow] (7.6,-5.5) -- node[midway,above,fill=white,inner sep=1pt]{UPDATE swaps} (10.9,-5.5);
+  \draw[flow] (0,-6.4) -- node[midway,above,fill=white,inner sep=1pt]{POST /api/swaps/:id/complete} (7.6,-6.4);
+  \draw[flow] (7.6,-7.3) -- node[midway,above,fill=white,inner sep=1pt,align=center]{UPDATE completed; INSERT 2 certificates; credits +1} (10.9,-7.3);
+  \draw[flow] (7.6,-8.2) -- node[midway,above,fill=white,inner sep=1pt]{completed} (0,-8.2);
+  \draw[flow] (3.7,-9.1) -- node[midway,above,fill=white,inner sep=1pt]{POST /api/reviews \{rating,comment\}} (7.6,-9.1);
+  \draw[flow] (7.6,-10.0) -- node[midway,above,fill=white,inner sep=1pt]{INSERT review} (10.9,-10.0);
+\end{tikzpicture}}
+\caption{Sequence diagram: from proposal to certificates, credits and review.}
+\label{fig:seq}
+\end{figure}
+
+\section{Module Design}
+The system is easiest to understand as a set of modules.
+
+\subsection{Accounts and Identity}
+Registration accepts a name, a valid email and a password of at least six characters, lowercases the email and rejects duplicates with a conflict response. The password is hashed with bcrypt; the new member starts with two credits. Login compares the password and refuses suspended accounts. The authentication middleware reads the bearer token, reloads the user and rejects missing, invalid or banned identities. A default administrator is created on first initialisation from environment variables, falling back to a local default when they are absent.
+
+\subsection{Profiles}
+A profile combines identity with a headline, bio, location, languages, availability and website. The profile endpoint returns the public fields, average rating and review count, number of completed swaps, whether the viewer has blocked the member, the member's posts with save flags, reviews with reviewer names and certificates earned as learner. The owner edits the fields from the same page; values are trimmed and truncated and the website is accepted only when it begins with http or https.
+
+\subsection{Skill Posts and Discovery}
+A post is a two-sided offer with an image, description and level (default Beginner). Creating or editing a post requires offer and want, accepts an optional image of at most 5 MB and streams it to Cloudinary. The listing endpoint serves up to sixty recent posts, excludes banned users and members blocked in either direction, and adds the author's name, average rating and the viewer's save flag. A word from the search box filters offer, want and description with case-insensitive substring matching. Each listing request records a view for other members' posts, keyed by user or IP, for later insight reports.
+
+\subsection{Swaps and Requests}
+Proposing a swap checks that the post exists, is not the proposer's own and involves no block in either direction. Insertion is idempotent on post and proposer; when a new row is created, a starter message is also inserted. The swap list returns swaps in either direction with post, names and whether the caller has reviewed. Only the recipient may set a pending swap to accepted or declined; invalid statuses are refused. Completion is available to either participant once the swap is accepted and is repeat-safe: only the first completion creates certificates and adds credits.
+
+\subsection{Messaging}
+Conversations are computed from messages by grouping on the other member and taking the latest message, with an unread flag for incoming unread messages and block filtering. Opening a thread marks incoming messages read and returns both directions in order. Sending requires non-empty text and refuses blocked pairs. The client reloads the open thread every four seconds while the messages view is active, showing Sent and Seen labels on the last outgoing message.
+
+\subsection{Matching and Alerts}
+Alerts are created on post creation for complementary posts and are unique per user and matched post. The alerts endpoint returns up to thirty alerts with both posts' offer and want, matched member name and seen status, unseen first. Marking alerts as seen updates all of the member's alerts. The matches endpoint computes a fresh list of up to six members whose posts complement any of the caller's posts.
+
+\subsection{Credits, Reviews and Certificates}
+Credits are returned in the user object and the dashboard aggregate. The dashboard also returns the number of unseen alerts and learner certificates, with a fallback query that degrades gracefully if newer tables are absent. Reviews require a completed swap and a rating from 1 to 5, are stored once per reviewer per swap and drive the average rating shown on posts and profiles. Certificates are inserted on completion, backfilled on listing, and readable publicly by identifier. Each certificate is presented with buttons that open LinkedIn share and add-to-profile URLs, copy the public link or open the certificate page.
+
+\subsection{Safety and Administration}
+Saving toggles a wishlist row. Blocking toggles a block row, refuses to block oneself and only selects non-administrator targets; blocks hide posts, profiles and messages in both directions. Reporting requires a reason and either a post or a member, refuses self-reports and ignores duplicate open reports for the same target. The administrator area exposes counts, a member directory with post counts and suspension controls restricted to non-administrators, a report queue with resolve and dismiss actions, and post removal. The same page loads all posts and all reports in one go.
+
+\subsection{Client Application and Motion Layer}
+The client has four static files and no build step. The router reads the hash, guards member-only and administrator-only views, hydrates the session from the stored token, refreshes the navigation and renders a skeleton after 300 ms. Handlers are delegated: one click listener dispatches save, block, report, swap status, completion, review, delete, ban and copy actions, while forms bind per view. Rendering uses template strings with a single escaping helper applied consistently to values and attributes. The motion layer adds scroll shadows, reveal and count-up observers, heart bursts, credit-coin flight, pointer-driven card tilt, hero sparks, native dialogs, toasts and typing indicators, and is disabled when the user prefers reduced motion.
+
+\subsection{Server and Deployment}
+The server is one CommonJS module exporting the Express application and a Vercel handler. Initialisation is memoised as a promise that runs the schema and seeds the administrator once per process. Dependencies are six packages with no build tooling, and Vercel routes API requests to the function while serving the public folder as static assets. Locally the same file starts a listening server on port 3000.
+
+\section{Database Design}
+The schema has eleven tables, shown in the entity-relationship overview in Figure \ref{fig:er} and listed in Table \ref{tab:tables}. Foreign keys use \texttt{on delete cascade}, so removing a user or post cleans up dependent rows; unique constraints make the main operations idempotent. There are no secondary indexes beyond primary keys and unique constraints, and there are no stored procedures or triggers; behaviour lives in the server module.
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[node distance=6mm]
+  \node[ent,fill=teal!10] (users) at (0,8.0) {\textbf{Users}\\[1pt]\underline{id} PK\\email (unique), password\\role, banned, credits\\bio, headline, location};
+  \node[ent,fill=teal!6] (reports) at (-7,8.0) {\textbf{Reports}\\[1pt]\underline{id} PK\\reporter FK, status\\post\_id / user\_id FK\\reason, details};
+  \node[ent,fill=teal!6] (blocks) at (7,8.0) {\textbf{Blocks}\\[1pt]\underline{blocker} PK/FK\\\underline{blocked} PK/FK};
+  \node[ent,fill=teal!6] (posts) at (-7,4.4) {\textbf{Posts}\\[1pt]\underline{id} PK\\user\_id FK $\rightarrow$ Users\\offer, want, level\\description, image};
+  \node[ent,fill=teal!6] (swaps) at (0,4.4) {\textbf{Swaps}\\[1pt]\underline{id} PK\\post\_id FK, from\_user FK\\to\_user FK, status\\unique(post\_id, from\_user)};
+  \node[ent] (messages) at (7,4.4) {\textbf{Messages}\\[1pt]\underline{id} PK\\sender FK, receiver FK\\body, read, created\_at};
+  \node[ent] (saves) at (-7,0.8) {\textbf{Saves}\\[1pt]\underline{user\_id} PK/FK\\\underline{post\_id} PK/FK};
+  \node[ent] (certs) at (0,0.8) {\textbf{Certificates}\\[1pt]\underline{id} PK\\swap\_id FK, learner FK\\teacher FK, skill\\unique(swap\_id, learner)};
+  \node[ent] (alerts) at (7,0.8) {\textbf{MatchAlerts}\\[1pt]\underline{id} PK\\user\_id FK, post\_id FK\\match\_post\_id FK, seen\\unique(user\_id, match\_post\_id)};
+  \node[ent] (views) at (-7,-2.8) {\textbf{PostViews}\\[1pt]\underline{post\_id} PK/FK\\viewer PK, hits};
+  \node[ent] (reviews) at (7,-2.8) {\textbf{Reviews}\\[1pt]\underline{id} PK\\swap\_id FK, reviewer FK\\reviewee FK, rating, comment\\unique(swap\_id, reviewer)};
+
+  \draw[rel] (users) -- node[above,font=\tiny]{1..*} (reports);
+  \draw[rel] (users) -- node[above,font=\tiny]{1..*} (blocks);
+  \draw[rel] (users) -- node[above,font=\tiny]{1..*} (posts);
+  \draw[rel] (users) -- node[right,font=\tiny]{1..*} (swaps);
+  \draw[rel] (users) -- node[above,font=\tiny]{1..*} (messages);
+  \draw[rel] (users) -- node[above,font=\tiny]{1..*} (alerts);
+  \draw[rel] (users.west) -- node[above,pos=0.55,font=\tiny]{1..*} (saves.east);
+  \draw[rel] (posts) -- node[above,font=\tiny]{1..*} (swaps);
+  \draw[rel] (posts) -- node[right,font=\tiny]{1..*} (reports);
+  \draw[rel] (posts) -- node[right,font=\tiny]{1..*} (saves);
+  \draw[rel] (posts.west) -- ++(-0.85,0) node[above,pos=0.6,font=\tiny]{1..*} |- (views.west);
+  \draw[rel] (swaps) -- node[right,font=\tiny]{1..*} (certs);
+  \draw[rel] (swaps) -- node[above,font=\tiny]{1..*} (reviews);
+\end{tikzpicture}}
+\caption{Entity--relationship diagram of the database tables.}
+\label{fig:er}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Database tables}
+\label{tab:tables}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{4.9cm}@{}}
+\toprule
+\normalfont\textbf{Table} & \normalfont\textbf{Purpose} & \normalfont\textbf{Keys / constraints}\\
+\midrule
+users & Accounts, role, ban flag, credits and public profile fields & PK id; unique email\\
+posts & Two-sided skill offer with cover, level and description & PK id; FK user\_id\\
+swaps & Request from one member to another for a post & PK id; FKs; unique(post\_id, from\_user)\\
+messages & Private chat messages and auto starter message & PK id; FKs sender, receiver\\
+reviews & One rating and comment per reviewer per swap & PK id; rating 1--5; unique(swap\_id, reviewer)\\
+saves & Wishlist of posts per member & PK(user\_id, post\_id); cascading FKs\\
+post\_views & Per-viewer reach and hit counter for insights & PK(post\_id, viewer)\\
+blocks & Symmetric suppression of posts, profiles and messages & PK(blocker, blocked)\\
+reports & Abuse reports on a post or member with workflow status & PK id; optional post/user FKs\\
+certificates & Earned badge for a completed swap & PK id; unique(swap\_id, learner)\\
+match\_alerts & Smart-match notification between two posts & PK id; unique(user\_id, match\_post\_id)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Table \ref{tab:tx} groups the main server transactions and the rows they touch.
+
+\begin{table}[htbp]
+\centering
+\caption{Main server transactions}
+\label{tab:tx}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.7cm} >{\raggedright\arraybackslash}p{5.1cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+Operation & Endpoint(s) & Database effect\\
+\midrule
+Register / login & POST /api/register, /api/login & Insert user or verify hash; return token and user\\
+Create post & POST /api/posts & Insert post, upload image; insert match alerts both ways\\
+Propose swap & POST /api/swaps & Check self and blocks; insert pending swap and starter message\\
+Accept or decline & PATCH /api/swaps/:id & Update status where caller is recipient\\
+Complete swap & POST /api/swaps/:id/complete & Mark completed; insert two certificates; add one credit each\\
+Review & POST /api/reviews & Verify completed participation; insert unique review\\
+Message & POST /api/messages & Check blocks; insert message; thread read update\\
+Admin actions & PATCH /api/admin/users/:id, /api/admin/reports/:id, DELETE /api/posts/:id & Ban, report status, remove post\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Matching, Credits and Certificate Design}
+Matching, credits and certificates are the recognition layer. Matching produces alerts at two moments: eagerly on post creation, in both directions for complementary existing posts, and lazily through the matches list, which joins the caller's posts against others' posts. Both use the same containment rule on lower-cased offer and want strings; the alerts table stores the source post and matched post so the interface can explain why the pair matched.
+Credits and certificates are tied to completion. The first completion inserts two certificate rows and increments both balances; repeat calls find the swap already completed and a certificate already present, so ``on conflict do nothing'' prevents double rewards. Listing certificates backfills any missing learner certificate for completed swaps, which keeps older data consistent. Reviews complete the loop: each participant may leave one rating, and the average appears on posts and profiles. The design is deliberately simple and deterministic; its weak point is that credits are not part of the propose step despite the interface text, so the economic loop is incomplete.
+
+\section{Security Design}
+Security relies on layered checks. At the edge, the server rejects malformed input through validation in each route, uses parameterised SQL everywhere, enforces ownership and role predicates inside queries, limits uploads by type and size, hashes passwords and checks suspended accounts on every authenticated request. The website field is restricted to http or https, blocks are bidirectional and reports are deduplicated. The schema's cascading deletes and unique constraints protect referential integrity, and certificate pages expose only fields needed for display.
+Known gaps are recorded honestly in Chapter \ref{ch:results}: default JWT secret and bootstrap administrator password are used when environment variables are absent, the bearer token lives in local storage, no rate limiting or account lockout exists, the certificate identifier is guessable and public, the JSON body size uses the Express default and no content security policy or anti-CSRF token is configured, and the unlimited top-up endpoint lets any member add credits at will.
+
+\section{User Interface Design}
+One visual system covers all views. The palette uses warm off-white paper, dark ink text, amber for ``I can teach'' and teal for ``I want to learn'', with muted brown-grey for secondary text and soft lines. Fraunces is the serif display face and Inter the interface face. The signature component is the split card: the two sides face each other with a swap icon between them, and each post carries a hue derived from its skill text. The same split motif appears in the hero, the live post preview and the certificate.
+The interface is responsive through breakpoints at 1100, 1000, 860 and 560 pixels, with a bottom tab bar on phones. Dialogs are native \texttt{dialog} elements, toasts announce status, forms use validation styling and the layout respects focus-visible outlines. Motion is layered on top of the base stylesheet and disabled under \texttt{prefers-reduced-motion}; empty states and skeletons cover loading and missing data. Pages are reached through hash routes listed in Chapter \ref{ch:results}.
+
+\chapter{Results and Discussion}
+\label{ch:results}
+This chapter shows what was built, how it was verified, how the result compares with the objectives and related approaches, and what limits the work.
+
+\section{Implementation Results}
+Tradeskill is a working single-page website backed by the Express API. The following figures are screenshot placeholders to be replaced with captures of the running site; the surrounding text describes what each view contains.
+
+\subsection{Public Pages and Authentication}
+The home page (Figure \ref{fig:home}a) contains the hero with the split teach/learn cards and a swap icon, search chips for popular skills, a three-step explanation and a grid of recent posts. Browse (Figure \ref{fig:home}b) repeats the chips above a search box and re-renders matched posts as the query changes. Login and registration use the same two-column layout with an illustration side and a form side; registration asks for name, email and password, while login asks for email and password. Successful authentication stores the token and returns to the requested guarded view.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.47\linewidth}\shot{Home page: hero, chips, steps, fresh posts}\caption{Home page}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.47\linewidth}\shot{Browse and search results}\caption{Browse skills}\end{subfigure}
+\caption{Public interface.}
+\label{fig:home}
+\end{figure}
+
+\subsection{Skill Posting and Dashboard}
+A member creates a post from the share form (Figure \ref{fig:post}a), which collects offer, want, level, description and an optional cover; the right side shows a live split-card preview and rejects missing offer or want. Editing reuses the same form. The dashboard (Figure \ref{fig:post}b) combines eight parallel requests into one view: count tiles for credits, pending requests, active swaps, smart alerts and certificates; a credit bar with a top-up button; alert cards; certificates; suggested matches; swap requests with accept, decline, complete and review actions; per-post insights with reach, views, saves and requests; the member's own posts with edit and delete actions; and blocked members.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.47\linewidth}\shot{Create or edit post with live preview}\caption{Post form}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.47\linewidth}\shot{Dashboard tiles, credits, requests, insights}\caption{Dashboard}\end{subfigure}
+\caption{Skill posting and the member dashboard.}
+\label{fig:post}
+\end{figure}
+
+\subsection{Swap Lifecycle, Messaging and Certificates}
+Proposing a swap navigates to the conversation with the post owner (Figure \ref{fig:swap}a), where the starter message already explains which skill the proposer saw. The thread shows Sent and Seen labels, typing dots, a send button and a four-second refresh. The recipient accepts or declines from the dashboard, after which either participant can mark the swap complete and leave a 1--5 review in a dialog. On completion, two certificates are issued (Figure \ref{fig:swap}b): the certificate card shows the skill, learner, teacher, issue date and a verified-swap seal, with buttons to share on LinkedIn, add to a LinkedIn profile, copy the public link or open the public certificate page. The certificate page is reachable without an account and renders a larger version of the same card.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.47\linewidth}\shot{Messages: conversation list and active thread}\caption{Chat thread}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.47\linewidth}\shot{Certificate card and public certificate page}\caption{Certificate}\end{subfigure}
+\caption{Swap communication and earned certificate.}
+\label{fig:swap}
+\end{figure}
+
+\subsection{Profile, Administration and Safety}
+The public profile (Figure \ref{fig:safety}a) shows the avatar, name, headline, rating, completed swaps, joined date, metadata tags, biography, certificates, skills and reviews; when the viewer is the owner, the same area becomes an edit form and shows no block or message controls. The administration page (Figure \ref{fig:safety}b) shows four summary tiles, a report queue with remove-post, suspend, resolve and dismiss actions, a member table with suspend and restore controls, and a table of all skill posts. Blocks, reports and the top-up action are available from profile, card and dashboard respectively.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.47\linewidth}\shot{Profile page with reviews and certificates}\caption{Public profile}\end{subfigure}\hfill
+\begin{subfigure}[b]{0.47\linewidth}\shot{Admin panel: reports, members and posts}\caption{Administration}\end{subfigure}
+\caption{Profile and administration screens.}
+\label{fig:safety}
+\end{figure}
+
+\subsection{Repository Inventory}
+The hand-written source occupies about 1,080 lines: \texttt{server.js} has 297 lines and 36 API route handlers, \texttt{schema.sql} defines 11 tables with 5 composite keys, 5 unique constraints, 1 check constraint and cascading foreign keys, \texttt{public/app.js} has 340 lines and routes 13 hash patterns to about a dozen views, \texttt{public/style.css} has 374 lines in one design system including the motion layer, and \texttt{public/index.html} is a 20-line shell. There is no bundler, transpiler, package for testing and no CI configuration.
+
+\section{Verification Results}
+The repository contains no automated test suite and no test script. Verification therefore consisted of static checks, schema and code inspection and manual browser walkthroughs during development. Table \ref{tab:verification} lists what was checked and its outcome without claiming more than was performed.
+
+\begin{table}[htbp]
+\centering
+\caption{Verification activities and results}
+\label{tab:verification}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+Check & Method & Outcome\\
+\midrule
+Server syntax & \texttt{node --check server.js} & Pass after each edit; no syntax errors\\
+Client syntax & \texttt{node --check public/app.js} & Pass after each edit; no syntax errors\\
+Schema definition & Code review of \texttt{schema.sql} & 11 tables with cascades, unique and check constraints; not executed against a fresh live database in this work\\
+Route inventory & Review of \texttt{server.js} & 36 handlers, all SQL parameterised; auth and role guards present on protected routes\\
+Ownership rules & Code review & Query predicates restrict edits, status changes, completion and reviews to authorised members or administrators\\
+State transitions & Manual walkthrough & Pending to accepted or declined and accepted to completed paths exercised in development; each swap is one-shot\\
+Flow coverage & Manual browser walkthrough & Registration, login, posting, saving, proposing, chatting, completing, certificate viewing, reviewing, blocking, reporting and administration exercised\\
+LaTeX documentation & Compilation with Tectonic & Compiled cleanly with no unresolved references\\
+Automated unit/integration tests & -- & None exist; recommended in future work\\
+Load, security and accessibility tests & -- & Not performed; recommended in future work\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Matching and Certificate Scenarios}
+Table \ref{tab:scenarios} traces the matching rule on constructed posts. These are rule-derived expectations, not results of a user study.
+
+\begin{table}[htbp]
+\centering
+\caption{Matching rule examples}
+\label{tab:scenarios}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+New post & Existing post & Expected result\\
+\midrule
+Teach Python, want Guitar & Teach Guitar, want Spanish & No match; requests are not reciprocal\\
+Teach Python, want Guitar & Teach Guitar, want Python & Match in both directions; two alert rows\\
+Teach Spanish guitar, want Python & Teach Python, want Spanish & Match by substring; illustrates a false-positive risk\\
+Teach Yoga, want Piano (same member) & Teach Piano, want Yoga as another post of the same member & Excluded by same-member condition\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+For certificates, the completion path inserts the offered skill for the initiator and the requested skill for the recipient, each once. A second completion request returns success without new rows or credits because the status is already completed and the certificate conflict is ignored. The backfill on the certificate listing covers swaps that were completed before the certificate tables existed or whose insert failed. Share and add-to-profile buttons are constructed entirely in the browser from the public link and certificate fields, and copying falls back to a prompt when the clipboard API is unavailable.
+
+\section{Performance and Usability}
+No load test or timing measurement was carried out, so this section reports structure rather than measured speed. The serverless API opens a pooled connection to Neon with TLS, and the client fires eight dashboard requests in parallel, polls an open chat every four seconds, and fetches posts with a single list query. Several paths repeat queries: the dashboard is a single row of scalar subqueries, the post list evaluates rating, save and block subqueries per row, and alerts and view records are inserted after the response for each post. The schema lacks secondary indexes on common filters such as receiver, sender, status and reviewee. These facts suggest where optimisation would begin, but do not replace measurement.
+Usability was addressed through the design system: clear split-card semantics, a warm and legible palette, responsive breakpoints, native dialogs, toasts, skeleton loading, empty states, reduced-motion support and visible focus outlines. On phones, navigation moves to a bottom tab bar and cards stack in one column; on desktop, a sidebar accompanies member views. No usability survey or accessibility audit with assistive technology was conducted, so these remain design intentions rather than verified findings.
+
+\section{Comparison}
+\subsection{With the Objectives}
+Table \ref{tab:assessment} returns to Table \ref{tab:objectives}. Four objectives are met, one is met with a stated caveat and one is only partly verified.
+
+\begin{table}[htbp]
+\centering
+\caption{Assessment against the objectives}
+\label{tab:assessment}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+ID & Status & Evidence and remaining gap\\
+\midrule
+O1 & Met & Registration, login, public profiles and an administrator role are implemented; the bootstrap administrator comes from environment variables\\
+O2 & Met & Posts support create, edit, delete, level, description, Cloudinary image and substring search\\
+O3 & Met with caveat & Proposal, accept or decline, chat, completion, two certificates and credits on completion work; proposing does not deduct or check credits\\
+O4 & Met & Complementary matching creates alerts on post creation and a matches list; matching is substring-based, not semantic\\
+O5 & Met & Saves, blocks, reports and an administration panel are present; no audit log and only bootstrap administration\\
+O6 & Partly met & Responsive, accessible-intent and animated interface exists; verification is static and manual with no automated tests or user study\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{With Related Work}
+Tradeskill costs no money for the learner and needs no installation, unlike the subscription classes of Skillshare \cite{skillshare} and paid tutoring of Preply \cite{preply}. Its cost is narrower reach and less structure: there is no payment protection, no scheduled video lesson, no catalogue of prepared courses and no formal teacher vetting. Against time banks \cite{cahn2000,collom2012}, it adds search, two-sided posts, messaging, reviews, certificates and moderation, but its matching is simple text containment rather than community brokering, and its credit balance is not enforced on proposals.
+Against Open Badges \cite{imsbadges}, the certificate borrows the idea of a public, verifiable credential page and a LinkedIn-friendly link, but it is not a standards-compliant badge: it has no baking, no issuer key, no expiration or revocation and no machine-readable evidence. Against connectivist peer learning \cite{siemens2005}, the platform operationalises participation as a concrete workflow, while the theory remains the justification rather than something tested here. For security, the use of bcrypt \cite{provos1999} and signed tokens \cite{rfc7519} follows common guidance, and the gaps recorded below are departures from that guidance rather than features.
+
+\section{Discussion}
+\subsection{Strengths}
+The design gives one clear mental model: a post has two sides, a swap has four states and completion produces a certificate. The implementation is compact and deployable with no build step; the client is fast to load and easy to edit, and the warm visual language is consistent across public and member views. Access control is expressed inside the queries rather than only hidden in the interface, and unique constraints make completion, reviews and alerts safe to retry. Motion and responsiveness are layered carefully without blocking content.
+
+\subsection{Limitations and Edge Cases}
+The most visible inconsistency is credits: the dashboard text says a proposal costs one credit, while the server allows proposals with any balance and offers an unlimited top-up. A declined request cannot be sent again for the same post because of the unique key on post and proposer. Matching can raise false positives through substring containment, and alerts created before a block are still visible in the alerts list because that query does not filter blocks. Message and alert counts rely on link correctness under concurrent tabs, and the browser keeps the token in local storage, so any script injection would expose it. Reporting and blocking lack pagination and there is no administrator audit trail; the report workflow ends in a status change, with no record of who resolved what.
+
+\subsection{Privacy and Ethics}
+Profiles are public and certificate pages are public by design, which suits sharing but deserves informed consent; the sequential certificate identifier means pages are enumerable even without a link. The stored post-view key is either a user identifier or an IP address, retained indefinitely and used only for per-post reach counts. Blocks are mutual, which protects members, but an abusive member's public certificate and profile remain visible through direct links, and there is no data export or account deletion path. These are reasonable places for a next iteration to add notice, retention limits and stronger privacy controls.
+
+\subsection{Threats to Validity}
+The verification reported here is weak evidence of production readiness: static checks do not execute behaviour, manual walkthroughs are not recorded scenarios with repeatable assertions, and the absence of a live database run in this report means schema assumptions rest on inspection. No usability study, load test or adversarial security test was performed. The conclusions therefore describe the implemented design and its known gaps; they do not establish reliability under real users or hostile traffic.
+
+\chapter{Conclusion and Future Work}
+\label{ch:conclusion}
+This chapter looks back at what Tradeskill achieved and sets out what remains.
+
+\section{Conclusion}
+Tradeskill is a browser-based skill-swap community that runs without any desktop installation. A member publishes a two-sided post, discovers complementary members, proposes a swap, chats, completes it, and receives credits and a public certificate that can be shared on LinkedIn. A separate administrator role handles member suspension, reports and post removal. The implementation combines a zero-build single-page client with an Express serverless API, Neon PostgreSQL and Cloudinary image storage. The swap lifecycle, ownership checks, unique constraints and completion rewards are implemented and coherent.
+The work also shows its limits. Verification relied on static checks, code inspection and manual walkthroughs because no automated tests exist. The credit economy is not enforced, matching is textual rather than semantic, and several security and privacy hardening steps are outstanding. Tradeskill is best understood as a complete design and a working base for non-monetary peer learning, ready to be hardened and evaluated with real users.
+
+\section{Future Work}
+The gaps suggest a clear order of work.
+\begin{enumerate}
+  \item Enforce or redefine credits on the server: check balance and deduct on proposal, credit the teacher and learner appropriately, remove unlimited top-up or tie it to a real mechanism, and align the interface text.
+  \item Add an automated test suite with unit tests for validation and state transitions, integration tests for every API route against a disposable PostgreSQL, and browser tests for the main flows; run them in continuous integration.
+  \item Add indexes for messages, swaps, alerts, certificates, saves and post views; batch alert creation and view logging; and measure before and after.
+  \item Harden security: require secrets at startup, remove fallback credentials, set rate limits and security headers, move tokens out of local storage or add strict CSP, and restrict the top-up endpoint.
+  \item Improve matching with normalised skill tags or a curated skill list, and filter alerts for blocks and freshly banned members.
+  \item Add real-time messaging and notifications, email or push alerts for requests and completions, and optional calendar integration so lessons can be scheduled.
+  \item Extend the credential: Open Badges-compatible certificates, revocation, verification metadata and a non-enumerable public identifier.
+  \item Round out privacy and administration: account deletion and data export, retention for view records, pagination, an audit log and administrator role management.
+  \item Conduct usability and accessibility testing with real members, load testing on the deployed site and an adversarial security review.
+\end{enumerate}
+
+\begin{thebibliography}{99}
+\raggedright
+\addcontentsline{toc}{chapter}{References}
+\bibitem{cahn2000} E. S. Cahn, \emph{No More Throw-Away People: The Co-Production Imperative}. Washington, DC, USA: Essential Books, 2000.
+\bibitem{collom2012} E. Collom, J. N. Lasker, and C. Kyriacou, \emph{Equal Time, Equal Value: Community Currencies and Time Banking in the US}. Farnham, UK: Ashgate, 2012.
+\bibitem{siemens2005} G. Siemens, ``Connectivism: A learning theory for the digital age,'' \emph{International Journal of Instructional Technology and Distance Learning}, vol. 2, no. 1, pp. 3--10, 2005.
+\bibitem{imsbadges} IMS Global Learning Consortium, ``Open Badges Specification, version 2.0,'' 2018. [Online]. Available: \url{https://www.imsglobal.org/sites/default/files/Badges/OBv2p0Final/index.html}. Accessed: Dec. 30, 2026.
+\bibitem{rfc7519} M. Jones, J. Bradley, and N. Sakimura, ``JSON Web Token (JWT),'' RFC 7519, IETF, May 2015, doi: 10.17487/RFC7519.
+\bibitem{provos1999} N. Provos and D. Mazi\`eres, ``A future-adaptable password scheme,'' in \emph{Proceedings of the USENIX Annual Technical Conference}, Monterey, CA, USA, 1999, pp. 81--91.
+\bibitem{owasp} OWASP Foundation, ``Password Storage Cheat Sheet,'' OWASP Cheat Sheet Series. [Online]. Available: \url{https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html}. Accessed: Dec. 30, 2026.
+\bibitem{pgdocs} PostgreSQL Global Development Group, ``PostgreSQL Documentation: Constraints.'' [Online]. Available: \url{https://www.postgresql.org/docs/current/ddl-constraints.html}. Accessed: Dec. 30, 2026.
+\bibitem{skillshare} Skillshare, Inc., ``Skillshare --- Online classes.'' [Online]. Available: \url{https://www.skillshare.com}. Accessed: Dec. 30, 2026.
+\bibitem{preply} Preply, Inc., ``Preply --- Online tutoring.'' [Online]. Available: \url{https://preply.com}. Accessed: Dec. 30, 2026.
+\bibitem{express} OpenJS Foundation, ``Express --- Node.js web application framework.'' [Online]. Available: \url{https://expressjs.com}. Accessed: Dec. 30, 2026.
+\bibitem{vercel} Vercel Inc., ``Vercel Documentation.'' [Online]. Available: \url{https://vercel.com/docs}. Accessed: Dec. 30, 2026.
+\bibitem{neon} Neon Inc., ``Neon Postgres Documentation.'' [Online]. Available: \url{https://neon.tech/docs}. Accessed: Dec. 30, 2026.
+\bibitem{cloudinary} Cloudinary Ltd., ``Cloudinary Documentation.'' [Online]. Available: \url{https://cloudinary.com/documentation}. Accessed: Dec. 30, 2026.
+\end{thebibliography}
+
+\appendix
+\chapter{Installation and Database Tables}
+\label{app:install}
+The project repository holds the source code and the schema; a fuller technical manual is also kept under \texttt{docs/}:
+\begin{center}
+\url{https://github.com/spondonsaha/tradeskill}
+\end{center}
+
+\section{Installation}
+Installation needs Node.js 18 or newer and a PostgreSQL database such as Neon, together with a Cloudinary account.
+\begin{enumerate}
+  \item Clone the repository and run \texttt{npm install}.
+  \item Copy \texttt{.env.example} to \texttt{.env} and fill in the variables:
+  \begin{itemize}[leftmargin=1.4em]
+    \item \texttt{DATABASE\_URL}, \texttt{JWT\_SECRET}, \texttt{ADMIN\_EMAIL}, \texttt{ADMIN\_PASSWORD}
+    \item \texttt{CLOUDINARY\_CLOUD\_NAME}, \texttt{CLOUDINARY\_API\_KEY}, \texttt{CLOUDINARY\_API\_SECRET}
+  \end{itemize}
+  \item Run \texttt{npm start} and open \texttt{http://localhost:3000}.
+  \item On first start the server reads \texttt{schema.sql} to create the tables and seeds an administrator from the configured environment variables.
+  \item For deployment, import the repository in Vercel, add the same environment variables and deploy. The included \texttt{vercel.json} routes \texttt{/api/*} to the serverless function and serves \texttt{public/} as static assets.
+  \item The documentation source can be compiled with \texttt{pdflatex} run twice; the diagrams use TikZ and require no external images.
+\end{enumerate}
+
+\section{Database Tables}
+The eleven tables are:
+\begin{quote}
+\texttt{users}, \texttt{posts}, \texttt{swaps}, \texttt{messages}, \texttt{reviews}, \texttt{saves}, \texttt{post\_views}, \texttt{blocks}, \texttt{reports}, \texttt{certificates}, \texttt{match\_alerts}
+\end{quote}
+For what each table holds and its constraints, see Table \ref{tab:tables}. The schema creates tables and later columns idempotently, so re-running it on an existing installation adds missing columns without destroying data.
+
+\end{document}
